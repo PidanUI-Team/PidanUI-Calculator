@@ -15,6 +15,10 @@ public partial class MainWindow : Window
     private readonly CalculatorEngine _engine = new();
     private AngleUnit _angleUnit = AngleUnit.Degree;
 
+    // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
+    private const double InputDesignHeight = 370;
+    private const double ScientificDesignHeight = 285;
+
     // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
     private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
     private const string InputActiveIcon = "pack://application:,,,/Assets/2.png";
@@ -148,6 +152,7 @@ public partial class MainWindow : Window
     {
         NumericPad.Visibility = Visibility.Visible;
         ScientificPanel.Visibility = Visibility.Collapsed;
+        DesignCanvas.Height = InputDesignHeight;
         BtnInputvaluemode.Tag = InputActiveIcon;
         BtnScientificcomputingmode.Tag = ScientificIdleIcon;
     }
@@ -156,6 +161,7 @@ public partial class MainWindow : Window
     {
         NumericPad.Visibility = Visibility.Collapsed;
         ScientificPanel.Visibility = Visibility.Visible;
+        DesignCanvas.Height = ScientificDesignHeight;
         BtnInputvaluemode.Tag = InputIdleIcon;
         BtnScientificcomputingmode.Tag = ScientificActiveIcon;
     }
@@ -205,6 +211,8 @@ public partial class MainWindow : Window
     {
         DisplayText.Text = _engine.Display;
         _angleUnit = _engine.AngleUnit;
-        btnSwitchDegreeRadian.Content = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
+        var angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
+        btnSwitchDegreeRadian.Content = angleLabel;
+        btnAngleMode.Content = angleLabel;
     }
 }

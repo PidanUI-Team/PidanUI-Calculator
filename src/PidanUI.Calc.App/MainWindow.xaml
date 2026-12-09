@@ -1,15 +1,17 @@
 ﻿<Window x:Class="PidanUI.Calc.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="蛋仔计算器" Height="418" Width="501"
+        Title="蛋仔计算器" Width="501" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource ShellBrush}">
     <!--
-        设计画布固定为 485 x 370，与 Calc.Designer.vb 的 ClientSize 一致。
-        所有控件坐标逐字取自设计器；Viewbox 只做等比缩放，不改变相对布局。
+        设计画布宽 485，与 Calc.Designer.vb 的 ClientSize 一致。
+        高度随模式变化（输入值 370 / 科学 285），由代码设置 DesignCanvas.Height；
+        Window 用 SizeToContent=Height 自适应，Viewbox 等比缩放只受宽度约束，控件大小不变。
+        所有控件坐标逐字取自设计器。
     -->
     <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
-        <Canvas x:Name="DesignCanvas" Width="485" Height="370" Background="{StaticResource ShellBrush}">
+        <Canvas x:Name="DesignCanvas" Width="485" Height="370" ClipToBounds="True" Background="{StaticResource ShellBrush}">
 
             <!-- ==== 显示区 Panel1 (16,8) 384x72 -->
             <Border Canvas.Left="16" Canvas.Top="8" Width="384" Height="72" Background="{StaticResource DisplayFrameBrush}" />
@@ -64,7 +66,7 @@
                 <Button x:Name="btnSwitchDegreeRadian" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
                 <!-- 第三行 relative y=133 -->
                 <Button x:Name="btnClear2" Canvas.Left="24" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
-                <Button x:Name="btnBackSpace2" Canvas.Left="120" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Bksp" Click="BackspaceButton_Click" />
+                <Button x:Name="btnAngleMode" Canvas.Left="120" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
                 <!-- Panel4 relative (216,133) 176x40 -->
                 <Border Canvas.Left="216" Canvas.Top="133" Width="176" Height="40" Background="{StaticResource EqualsBrush}">
                     <Canvas>
