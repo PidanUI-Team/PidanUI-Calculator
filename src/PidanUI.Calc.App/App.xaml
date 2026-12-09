@@ -1,0 +1,62 @@
+﻿<Application x:Class="PidanUI.Calc.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <!-- ==== 原设计器图片 / 色值，按原样引用，未做重绘 -->
+        <ImageBrush x:Key="KeyBrush" ImageSource="pack://application:,,,/Assets/buttom.png" Stretch="Fill" />
+        <ImageBrush x:Key="KeyPressedBrush" ImageSource="pack://application:,,,/Assets/buttom_d.png" Stretch="Fill" />
+        <ImageBrush x:Key="EqualsBrush" ImageSource="pack://application:,,,/Assets/button2.png" Stretch="Fill" />
+        <ImageBrush x:Key="DisplayFrameBrush" ImageSource="pack://application:,,,/Assets/inputbox.png" Stretch="Fill" />
+
+        <SolidColorBrush x:Key="ShellBrush" Color="#FF38384A" />
+        <SolidColorBrush x:Key="SidebarBrush" Color="#FF36363E" />
+        <SolidColorBrush x:Key="DisplayBrush" Color="#FF676794" />
+
+        <!-- ==== 数字键：用原按钮贴图做背景，按下时切换为 buttom_d -->
+        <Style x:Key="CalcKey" TargetType="Button">
+            <Setter Property="FontFamily" Value="Impact" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="{StaticResource KeyBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Part_Background" Background="{TemplateBinding Background}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Part_Background" Property="Background" Value="{StaticResource KeyPressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ==== 中文标识键：优先使用原设计器字体，缺失时回退到微软雅黑 -->
+        <Style x:Key="CalcKeyChinese" TargetType="Button" BasedOn="{StaticResource CalcKey}">
+            <Setter Property="FontFamily" Value="方正兰亭圆简体_粗, Microsoft YaHei" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+
+        <!-- ==== 等号键：黄色长条贴图 -->
+        <Style x:Key="EqualsKey" TargetType="Button" BasedOn="{StaticResource CalcKey}">
+            <Setter Property="Background" Value="{StaticResource EqualsBrush}" />
+        </Style>
+
+        <!-- ==== 侧栏图标键：只显示原图标，不带按钮底图 -->
+        <Style x:Key="IconKey" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Image Source="{TemplateBinding Tag}" Stretch="Uniform" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>
