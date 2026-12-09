@@ -84,11 +84,12 @@
         </Style>
 
         <!-- ==== 侧栏图标键：只显示原图标，不带按钮底图 -->
+        <!-- Tag 存的是字符串 Pack URI，TemplateBinding 不做类型转换会导致 Image.Source 为 null；改用普通 Binding 触发 ImageSourceConverter -->
         <Style x:Key="IconKey" TargetType="Button">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Image Source="{TemplateBinding Tag}" Stretch="Uniform" />
+                        <Image Source="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stretch="Uniform" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
