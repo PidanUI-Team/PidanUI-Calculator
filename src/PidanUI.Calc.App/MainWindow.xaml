@@ -12,18 +12,18 @@
         所有控件坐标逐字取自设计器。
     -->
     <DockPanel>
-        <!-- ==== 菜单栏：设置入口，与主界面共用同一套配色 -->
-        <Menu DockPanel.Dock="Top" Background="{StaticResource ShellBrush}" Foreground="White">
-            <MenuItem Header="文件(_F)" Foreground="White">
+        <!-- ==== 菜单栏：设置入口。用系统默认浅色菜单底 + 黑字，与深色主界面形成对比但文字清晰可读 -->
+        <Menu DockPanel.Dock="Top" Background="#FFF0F0F0" Foreground="Black">
+            <MenuItem Header="文件(_F)" Foreground="Black">
                 <MenuItem Header="设置(_S)..." Click="OpenSettings_Click" />
                 <Separator />
                 <MenuItem Header="退出(_X)" Click="Exit_Click" />
             </MenuItem>
-            <MenuItem Header="编辑(_E)" Foreground="White">
+            <MenuItem Header="编辑(_E)" Foreground="Black">
                 <MenuItem Header="清除" Click="ClearMenu_Click" />
                 <MenuItem Header="退格" Click="BackspaceMenu_Click" />
             </MenuItem>
-            <MenuItem Header="查看(_V)" Foreground="White">
+            <MenuItem Header="查看(_V)" Foreground="Black">
                 <MenuItem Header="输入值模式" Click="InputModeMenu_Click" />
                 <MenuItem Header="科学计算模式" Click="ScientificModeMenu_Click" />
             </MenuItem>
