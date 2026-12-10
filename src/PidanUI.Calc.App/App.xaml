@@ -48,6 +48,14 @@
         <SolidColorBrush x:Key="SidebarBrush" Color="#FF36363E" />
         <SolidColorBrush x:Key="DisplayBrush" Color="#FF676794" />
 
+        <!-- ==== 菜单深色配色：MenuItem 模板默认用系统 MenuBrush/ControlText，白字配浅底看不清，
+             这里把弹出层背景与文字色一并改深，保证下拉菜单白字可读 -->
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="{StaticResource ShellBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
         <!-- ==== 数字键：矢量圆角底，按下时切换为按下态矢量画刷 -->
         <Style x:Key="CalcKey" TargetType="Button">
             <Setter Property="FontFamily" Value="Impact" />

@@ -1,7 +1,8 @@
 ﻿<Window x:Class="PidanUI.Calc.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="蛋仔计算器" Width="501" SizeToContent="Height"
+        xmlns:local="clr-namespace:PidanUI.Calc.App"
+        Title="{x:Static local:AppConstants.AppName}" Width="501" SizeToContent="Height"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         Background="{StaticResource ShellBrush}">
     <!--

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using PidanUI.Calc.App;
 
 namespace PidanUI.Calc.App.Settings;
 
@@ -20,7 +21,7 @@ public static class SettingsService
 
     /// <summary>配置文件绝对路径（exe 同目录下的 config.json）。</summary>
     public static string ConfigPath { get; } =
-        Path.Combine(System.AppContext.BaseDirectory, "config.json");
+        Path.Combine(System.AppContext.BaseDirectory, AppConstants.ConfigFileName);
 
     /// <summary>
     /// 读取设置。任何异常都视为损坏：回退默认并立即重写文件。

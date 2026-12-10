@@ -45,7 +45,7 @@ public partial class MainWindow : Window
         {
             MessageBox.Show(
                 "配置文件已损坏，已自动重置为默认设置。\n设置已写入 " + SettingsService.ConfigPath,
-                "蛋仔计算器",
+                AppConstants.AppName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
