@@ -19,6 +19,19 @@ type CalculatorEngine() =
 
     // ==== 内部辅助
 
+    /// 判定 tan 是否落在无定义点：角度制为 90+k*180，弧度制为 π/2+k*π。
+    /// 直接对原始输入取模判断，避开 Math.Tan(π/2) 返回 1.6e16 这类伪有限大数，
+    /// 也不依赖先转弧度后的 cos≈0（弧度制下用户输入的是十进制近似值，不可靠）。
+    let isTangentUndefined (value: float) =
+        // 用「到最近整数倍的距离」判定，容差只吸收浮点误差，不误伤真正的邻近角度。
+        let isOddMultiple offset period =
+            let k = (value - offset) / period
+            abs (k - Math.Round k) < 1e-9
+        match angleUnit with
+        | AngleUnit.Degree -> isOddMultiple 90.0 180.0
+        | AngleUnit.Radian -> isOddMultiple (Math.PI / 2.0) Math.PI
+        | _ -> false
+
     /// 把显示文本解析为数值；非数值（含 "Error"）一律按 0 处理，避免界面崩溃。
     let parseDisplay () =
         match Double.TryParse(display, NumberStyles.Float, invariant) with
@@ -145,7 +158,11 @@ type CalculatorEngine() =
         match fn with
         | ScientificFunction.Sine -> display <- formatResult (Math.Sin trigValue)
         | ScientificFunction.Cosine -> display <- formatResult (Math.Cos trigValue)
-        | ScientificFunction.Tangent -> display <- formatResult (Math.Tan trigValue)
+        | ScientificFunction.Tangent ->
+            if isTangentUndefined value then
+                fail "Tangent is undefined at this angle."
+            else
+                display <- formatResult (Math.Tan trigValue)
         | ScientificFunction.Absolute -> display <- formatResult (Math.Abs value)
         | ScientificFunction.Square -> display <- formatResult (value * value)
         | ScientificFunction.SquareRoot ->
