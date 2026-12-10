@@ -43,7 +43,13 @@ type CalculatorEngine() =
         if Double.IsNaN value || Double.IsInfinity value then
             "Error"
         else
-            value.ToString("F" + string decimalPlaces, invariant)
+            let text = value.ToString("F" + string decimalPlaces, invariant)
+            // 浮点残差（如 Math.Tan(π)≈-1.2e-16）会格式化成 "-0.00"，去掉负号归一为正零；
+            // 用格式化后的字符串判断而非数值阈值，只命中真正的零显示，不误伤 "-0.50" 等负值。
+            if text.StartsWith("-0") && text.Substring(1).Trim('0', '.') = "" then
+                text.Substring(1)
+            else
+                text
 
     /// 记录错误并把显示切换到错误态，下一次数字输入会自动重置。
     let fail (message: string) =
