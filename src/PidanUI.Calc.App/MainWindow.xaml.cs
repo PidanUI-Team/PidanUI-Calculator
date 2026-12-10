@@ -1,12 +1,14 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
 namespace PidanUI.Calc.App;
 
 /// <summary>
-/// 计算器界面。所有计算委托给 F# 引擎，本类只做按键映射与显示同步。
+/// 计算器界面。所有计算委托给 F# 引擎，本类只做按键映射、显示同步、
+/// 设置应用与窗口行为（置顶 / 位置记忆）。
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -14,6 +16,7 @@ public partial class MainWindow : Window
 
     private readonly CalculatorEngine _engine = new();
     private AngleUnit _angleUnit = AngleUnit.Degree;
+    private AppSettings _settings = new();
 
     // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
     private const double InputDesignHeight = 370;
@@ -28,9 +31,108 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SetInputMode();
+
+        // 启动时加载设置；若 config.json 损坏被自动重置，给出一次性提示。
+        _settings = SettingsService.Load(out var damaged);
+        ApplySettingsToEngine();
+
+        SetMode(_settings.StartInInputMode);
+        ApplyWindowBehavior(startup: true);
+        SyncDisplay();
+        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
+
+        if (damaged)
+        {
+            MessageBox.Show(
+                "配置文件已损坏，已自动重置为默认设置。\n设置已写入 " + SettingsService.ConfigPath,
+                "蛋仔计算器",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    // ==== 设置应用
+
+    /// <summary>把设置中的计算相关项应用到引擎。</summary>
+    private void ApplySettingsToEngine()
+    {
+        _engine.SetDecimalPlaces(_settings.DecimalPlaces);
+        _engine.SetAngleUnit(_settings.AngleUnit);
+        _engine.SetDisplayOptions(
+            _settings.UseThousandsSeparator,
+            _settings.UseScientificNotation,
+            _settings.Precision);
+        _engine.SetHistoryLimit(_settings.HistoryLimit);
+        _engine.SetHistoryEnabled(_settings.HistoryEnabled);
+    }
+
+    /// <summary>应用窗口行为：置顶、启动居中或恢复记忆位置。</summary>
+    private void ApplyWindowBehavior(bool startup)
+    {
+        Topmost = _settings.Topmost;
+        if (!startup)
+        {
+            return;
+        }
+
+        if (_settings.RememberPosition)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = _settings.WindowLeft;
+            Top = _settings.WindowTop;
+        }
+        else if (_settings.StartCentered)
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+    }
+
+    // ==== 设置入口
+
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        // 传入独立副本：取消时丢弃副本，运行中的设置不受污染。
+        var draft = _settings.Clone();
+        var window = new SettingsWindow(_engine, draft)
+        {
+            Owner = this,
+        };
+
+        if (window.ShowDialog() == true)
+        {
+            // 保存：把副本提升为当前设置，并应用窗口行为（模式与引擎已在窗口内应用）。
+            _settings = draft;
+            ApplyWindowBehavior(startup: false);
+        }
+        else
+        {
+            // 取消：引擎可能已被窗口临时改动，用原设置还原回去。
+            ApplySettingsToEngine();
+        }
+
+        SyncDisplay();
+        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
+    }
+
+    // ==== 菜单事件
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void ClearMenu_Click(object sender, RoutedEventArgs e)
+    {
+        _engine.Clear();
         SyncDisplay();
     }
+
+    private void BackspaceMenu_Click(object sender, RoutedEventArgs e)
+    {
+        _engine.Backspace();
+        SyncDisplay();
+    }
+
+    private void InputModeMenu_Click(object sender, RoutedEventArgs e) => SetMode(true);
+
+    private void ScientificModeMenu_Click(object sender, RoutedEventArgs e) => SetMode(false);
 
     // ==== 按键事件 // 数字与小数
 
@@ -125,45 +227,21 @@ public partial class MainWindow : Window
         SyncDisplay();
     }
 
-    private void SetButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (int.TryParse(DecimalPlacesBox.Text, out var places))
-        {
-            _engine.SetDecimalPlaces(places);
-            DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
-        }
-    }
-
     // ==== 模式切换 // 输入值 / 科学计算
 
     private void ModeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, BtnInputvaluemode))
-        {
-            SetInputMode();
-        }
-        else
-        {
-            SetScientificMode();
-        }
+        SetMode(ReferenceEquals(sender, BtnInputvaluemode));
     }
 
-    private void SetInputMode()
+    /// <summary>切换面板、画布高度与图标选中态。</summary>
+    private void SetMode(bool inputMode)
     {
-        NumericPad.Visibility = Visibility.Visible;
-        ScientificPanel.Visibility = Visibility.Collapsed;
-        DesignCanvas.Height = InputDesignHeight;
-        BtnInputvaluemode.Tag = InputActiveIcon;
-        BtnScientificcomputingmode.Tag = ScientificIdleIcon;
-    }
-
-    private void SetScientificMode()
-    {
-        NumericPad.Visibility = Visibility.Collapsed;
-        ScientificPanel.Visibility = Visibility.Visible;
-        DesignCanvas.Height = ScientificDesignHeight;
-        BtnInputvaluemode.Tag = InputIdleIcon;
-        BtnScientificcomputingmode.Tag = ScientificActiveIcon;
+        NumericPad.Visibility = inputMode ? Visibility.Visible : Visibility.Collapsed;
+        ScientificPanel.Visibility = inputMode ? Visibility.Collapsed : Visibility.Visible;
+        DesignCanvas.Height = inputMode ? InputDesignHeight : ScientificDesignHeight;
+        BtnInputvaluemode.Tag = inputMode ? InputActiveIcon : InputIdleIcon;
+        BtnScientificcomputingmode.Tag = inputMode ? ScientificIdleIcon : ScientificActiveIcon;
     }
 
     // ==== 键盘输入 // 让物理键盘与屏幕按键等价
@@ -203,6 +281,19 @@ public partial class MainWindow : Window
             SyncDisplay();
             e.Handled = true;
         }
+    }
+
+    // ==== 关闭时记忆位置
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        if (_settings.RememberPosition)
+        {
+            _settings.WindowLeft = Left;
+            _settings.WindowTop = Top;
+            SettingsService.Save(_settings);
+        }
+        base.OnClosing(e);
     }
 
     // ==== 显示同步

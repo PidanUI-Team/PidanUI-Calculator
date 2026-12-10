@@ -10,7 +10,25 @@
         Window 用 SizeToContent=Height 自适应，Viewbox 等比缩放只受宽度约束，控件大小不变。
         所有控件坐标逐字取自设计器。
     -->
-    <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
+    <DockPanel>
+        <!-- ==== 菜单栏：设置入口，与主界面共用同一套配色 -->
+        <Menu DockPanel.Dock="Top" Background="{StaticResource ShellBrush}" Foreground="White">
+            <MenuItem Header="文件(_F)" Foreground="White">
+                <MenuItem Header="设置(_S)..." Click="OpenSettings_Click" />
+                <Separator />
+                <MenuItem Header="退出(_X)" Click="Exit_Click" />
+            </MenuItem>
+            <MenuItem Header="编辑(_E)" Foreground="White">
+                <MenuItem Header="清除" Click="ClearMenu_Click" />
+                <MenuItem Header="退格" Click="BackspaceMenu_Click" />
+            </MenuItem>
+            <MenuItem Header="查看(_V)" Foreground="White">
+                <MenuItem Header="输入值模式" Click="InputModeMenu_Click" />
+                <MenuItem Header="科学计算模式" Click="ScientificModeMenu_Click" />
+            </MenuItem>
+        </Menu>
+
+        <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
         <Canvas x:Name="DesignCanvas" Width="485" Height="370" ClipToBounds="True" Background="{StaticResource ShellBrush}">
 
             <!-- ==== 显示区 Panel1 (16,8) 384x72 -->
@@ -50,8 +68,8 @@
                 <!-- 乘法运算符 -->
                 <Button x:Name="btnMulti" Canvas.Left="312" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="×" Click="OperatorButton_Click" />
                 <!-- 第四行 y=255 -->
-                <!-- 设置保留小数位：读取 DecimalPlacesBox 并回写钳制后的值（0..10） -->
-                <Button x:Name="btnSet" Canvas.Left="24" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKeyChinese}" Content="Set" Click="SetButton_Click" />
+                <!-- 设置入口：打开设置窗口（原 Set 键改为设置入口） -->
+                <Button x:Name="btnSet" Canvas.Left="24" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKeyChinese}" Content="设置" Click="OpenSettings_Click" />
                 <Button x:Name="num0" Canvas.Left="120" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="0" Click="DigitButton_Click" />
                 <!-- 小数点：单独处理，同一数值内只允许输入一个小数点 -->
                 <Button x:Name="numdot" Canvas.Left="216" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="." Click="DotButton_Click" />
@@ -105,5 +123,6 @@
             <!-- 等号：结算四则运算，两模式共用，科学模式下被画布裁切而不可见 -->
             <Button x:Name="btnEquals" Canvas.Left="216" Canvas.Top="310" Width="176" Height="40" Style="{StaticResource EqualsKey}" Content="=" Click="EqualsButton_Click" />
         </Canvas>
-    </Viewbox>
+        </Viewbox>
+    </DockPanel>
 </Window>

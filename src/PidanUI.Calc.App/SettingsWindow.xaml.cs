@@ -1,0 +1,157 @@
+using System.Windows;
+using System.Windows.Controls;
+using PidanUI.Calc.App.Settings;
+using PidanUI.Calc.Core;
+
+namespace PidanUI.Calc.App;
+
+/// <summary>
+/// 设置窗口。左侧导航切换页面，右侧编辑设置项；保存时把值应用回引擎并持久化到 config.json。
+/// 持有一份设置副本，取消时不写回，避免编辑中途污染运行中的引擎。
+/// </summary>
+public partial class SettingsWindow : Window
+{
+    private readonly CalculatorEngine _engine;
+    private readonly AppSettings _settings;
+
+    // 计算页选项与枚举/布尔值的映射
+    private static readonly string[] AngleItems = { "度 (°)", "弧度 (rad)" };
+    private static readonly string[] StartModeItems = { "输入值", "科学计算" };
+    private static readonly string[] PrecisionItems = { "四舍五入（推荐）", "完整精度" };
+
+    /// <summary>
+    /// 构造时传入当前设置副本与引擎。设置副本由调用方 Load 后 Clone 传入，取消时不影响原对象。
+    /// </summary>
+    public SettingsWindow(CalculatorEngine engine, AppSettings settings)
+    {
+        InitializeComponent();
+        _engine = engine;
+        _settings = settings;
+
+        InitializeCombos();
+        LoadSettingsToControls();
+        RefreshHistory();
+        ShowPage(0);
+    }
+
+    // ==== 初始化
+
+    private void InitializeCombos()
+    {
+        for (var i = 0; i <= 10; i++)
+        {
+            CboDecimalPlaces.Items.Add(i.ToString());
+        }
+        foreach (var item in AngleItems) CboAngleUnit.Items.Add(item);
+        foreach (var item in StartModeItems) CboStartMode.Items.Add(item);
+        foreach (var item in PrecisionItems) CboPrecision.Items.Add(item);
+        foreach (var n in new[] { 10, 20, 50, 100, 200, 500 })
+        {
+            CboHistoryLimit.Items.Add(n.ToString());
+        }
+    }
+
+    /// <summary>把设置值加载到各个控件。</summary>
+    private void LoadSettingsToControls()
+    {
+        CboDecimalPlaces.SelectedIndex = Math.Clamp(_settings.DecimalPlaces, 0, 10);
+        CboAngleUnit.SelectedIndex = _settings.AngleUnit == AngleUnit.Radian ? 1 : 0;
+        CboStartMode.SelectedIndex = _settings.StartInInputMode ? 0 : 1;
+        CboPrecision.SelectedIndex = _settings.Precision == PrecisionStrategy.FullPrecision ? 1 : 0;
+
+        ChkThousands.IsChecked = _settings.UseThousandsSeparator;
+        ChkScientific.IsChecked = _settings.UseScientificNotation;
+
+        ChkTopmost.IsChecked = _settings.Topmost;
+        ChkStartCentered.IsChecked = _settings.StartCentered;
+        ChkRememberPosition.IsChecked = _settings.RememberPosition;
+
+        ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
+        var limitIndex = Array.IndexOf(new[] { 10, 20, 50, 100, 200, 500 }, _settings.HistoryLimit);
+        CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
+    }
+
+    // ==== 导航切换
+
+    private void ShowPage(int index)
+    {
+        PageCompute.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PageDisplay.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+        PageWindow.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+        PageHistory.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+        PageShortcuts.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+
+        if (index == 3)
+        {
+            RefreshHistory();
+        }
+    }
+
+    private void NavCompute_Click(object sender, RoutedEventArgs e) => ShowPage(0);
+    private void NavDisplay_Click(object sender, RoutedEventArgs e) => ShowPage(1);
+    private void NavWindow_Click(object sender, RoutedEventArgs e) => ShowPage(2);
+    private void NavHistory_Click(object sender, RoutedEventArgs e) => ShowPage(3);
+    private void NavShortcuts_Click(object sender, RoutedEventArgs e) => ShowPage(4);
+
+    // ==== 历史记录
+
+    private void RefreshHistory()
+    {
+        HistoryList.Items.Clear();
+        foreach (var entry in _engine.History)
+        {
+            HistoryList.Items.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
+        }
+        if (_engine.History.Count == 0)
+        {
+            HistoryList.Items.Add("（暂无历史记录）");
+        }
+    }
+
+    private void ClearHistory_Click(object sender, RoutedEventArgs e)
+    {
+        _engine.ClearHistory();
+        RefreshHistory();
+    }
+
+    // ==== 保存 / 取消
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        // 把控件值写回设置副本
+        _settings.DecimalPlaces = CboDecimalPlaces.SelectedIndex;
+        _settings.AngleUnit = CboAngleUnit.SelectedIndex == 1 ? AngleUnit.Radian : AngleUnit.Degree;
+        _settings.StartInInputMode = CboStartMode.SelectedIndex == 0;
+        _settings.Precision = CboPrecision.SelectedIndex == 1 ? PrecisionStrategy.FullPrecision : PrecisionStrategy.Rounded;
+
+        _settings.UseThousandsSeparator = ChkThousands.IsChecked == true;
+        _settings.UseScientificNotation = ChkScientific.IsChecked == true;
+
+        _settings.Topmost = ChkTopmost.IsChecked == true;
+        _settings.StartCentered = ChkStartCentered.IsChecked == true;
+        _settings.RememberPosition = ChkRememberPosition.IsChecked == true;
+
+        _settings.HistoryEnabled = ChkHistoryEnabled.IsChecked == true;
+        var limits = new[] { 10, 20, 50, 100, 200, 500 };
+        _settings.HistoryLimit = CboHistoryLimit.SelectedIndex >= 0
+            ? limits[CboHistoryLimit.SelectedIndex]
+            : 50;
+
+        // 应用回引擎并持久化
+        _engine.SetDecimalPlaces(_settings.DecimalPlaces);
+        _engine.SetAngleUnit(_settings.AngleUnit);
+        _engine.SetDisplayOptions(_settings.UseThousandsSeparator, _settings.UseScientificNotation, _settings.Precision);
+        _engine.SetHistoryLimit(_settings.HistoryLimit);
+        _engine.SetHistoryEnabled(_settings.HistoryEnabled);
+        SettingsService.Save(_settings);
+
+        DialogResult = true;
+        Close();
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+        Close();
+    }
+}

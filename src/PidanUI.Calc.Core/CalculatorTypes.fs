@@ -31,3 +31,15 @@ type CalculatorSnapshot =
       ErrorMessage: string
       AngleUnit: AngleUnit
       DecimalPlaces: int }
+
+/// 浮点结果的精度策略。Rounded 按显示小数位四舍五入，掩盖 0.1+0.2 这类二进制尾差；
+/// FullPrecision 用往返精度输出真实浮点值，便于排查精度问题。
+type PrecisionStrategy =
+    | Rounded = 0
+    | FullPrecision = 1
+
+/// 一条历史运算记录。Timestamp 预格式化为字符串，省去界面层再处理本地化。
+type HistoryEntry =
+    { Expression: string
+      Result: string
+      Timestamp: string }
