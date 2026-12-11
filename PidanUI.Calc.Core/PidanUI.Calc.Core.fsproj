@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+	<AssemblyTitle>PidanUI 计算器核心</AssemblyTitle>
+	<AssemblyVersion>1.0.0.0</AssemblyVersion>
+	<Company>PidanUI Team</Company>
+	<Copyright>2026 PidanUI Team</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- F# 按文件顺序编译：类型定义必须先于实现 -->
+    <Compile Include="CalculatorTypes.fs" />
+    <Compile Include="CalculatorEngine.fs" />
+  </ItemGroup>
+
+</Project>

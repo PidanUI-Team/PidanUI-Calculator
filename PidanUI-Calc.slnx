@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PidanUI.Calc.Core/PidanUI.Calc.Core.fsproj" />
+  <Project Path="PidanUI.Calc.App/PidanUI.Calc.App.csproj" />
+</Solution>
