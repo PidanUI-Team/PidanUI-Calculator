@@ -1,6 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -22,6 +24,16 @@ public partial class MainWindow : Window
     private const double InputDesignHeight = 370;
     private const double ScientificDesignHeight = 285;
 
+    // 窗口样式：ResizeMode=NoResize 默认会禁用最小化按钮，这里手动补回 WS_MINIMIZEBOX
+    private const int GwlStyle = -16;
+    private const int WsMinimizeBox = 0x00020000;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
     // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
     private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
     private const string InputActiveIcon = "pack://application:,,,/Assets/2.png";
@@ -40,6 +52,7 @@ public partial class MainWindow : Window
         ApplyWindowBehavior(startup: true);
         SyncDisplay();
         DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
+        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
 
         if (damaged)
         {
@@ -112,6 +125,16 @@ public partial class MainWindow : Window
 
         SyncDisplay();
         DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
+        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
+    }
+
+    // ==== 窗口句柄初始化后启用最小化按钮（保留 NoResize 的不可缩放行为）
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new WindowInteropHelper(this).Handle;
+        SetWindowLong(hwnd, GwlStyle, GetWindowLong(hwnd, GwlStyle) | WsMinimizeBox);
     }
 
     // ==== 菜单事件

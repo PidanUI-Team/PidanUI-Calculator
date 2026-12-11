@@ -3,9 +3,12 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:PidanUI.Calc.App"
         Title="{x:Static local:AppConstants.SettingsWindowTitle}" Height="470" Width="640"
-        ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource ShellBrush}">
     <Window.Resources>
+        <!-- 按钮常态/按下态用纯色背景，圆角完全由模板 Border 决定（统一为 8） -->
+        <SolidColorBrush x:Key="NavButtonNormalBrush" Color="#FF4B4B60" />
+        <SolidColorBrush x:Key="ActionButtonPressedBrush" Color="#FF81818F" />
         <!-- 设置窗口内的通用样式，配色沿用 App.xaml 的画刷，保持原设计风格 -->
         <Style x:Key="SettingsLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="White" />
@@ -36,7 +39,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Padding" Value="14,0,0,0" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="{StaticResource KeyBrush}" />
+            <Setter Property="Background" Value="{StaticResource NavButtonNormalBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -63,7 +66,7 @@
             <Setter Property="Foreground" Value="White" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Background" Value="{StaticResource KeyBrush}" />
+            <Setter Property="Background" Value="{StaticResource NavButtonNormalBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -72,7 +75,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{StaticResource KeyPressedBrush}" />
+                                <Setter Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -148,7 +151,7 @@
                         <TextBlock Text="运算精度策略" Style="{StaticResource SettingsLabel}" />
                         <TextBlock Text="四舍五入按显示位抹平尾差；完整精度暴露真实浮点值" Style="{StaticResource SettingsHint}" />
                     </StackPanel>
-                    <ComboBox x:Name="CboPrecision" Grid.Column="1" Style="{StaticResource SettingsCombo}" />
+                    <ComboBox x:Name="CboPrecision" Grid.Column="1" Style="{StaticResource SettingsCombo}" SelectionChanged="CboPrecision_SelectionChanged" />
                 </Grid>
             </StackPanel>
 

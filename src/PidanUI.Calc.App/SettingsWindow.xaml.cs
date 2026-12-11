@@ -30,6 +30,7 @@ public partial class SettingsWindow : Window
 
         InitializeCombos();
         LoadSettingsToControls();
+        UpdateDecimalPlacesEnabled();
         RefreshHistory();
         ShowPage(0);
     }
@@ -69,6 +70,21 @@ public partial class SettingsWindow : Window
         ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
         var limitIndex = Array.IndexOf(new[] { 10, 20, 50, 100, 200, 500 }, _settings.HistoryLimit);
         CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
+    }
+
+    // ==== 精度与小位数联动
+
+    /// <summary>
+    /// 完整精度策略忽略小数位数，此时禁止更改；仅"四舍五入"下小数位数可编辑。
+    /// </summary>
+    private void UpdateDecimalPlacesEnabled()
+    {
+        CboDecimalPlaces.IsEnabled = CboPrecision.SelectedIndex == 0;
+    }
+
+    private void CboPrecision_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateDecimalPlacesEnabled();
     }
 
     // ==== 导航切换
