@@ -1,6 +1,4 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/PidanUI.Calc.Core/PidanUI.Calc.Core.fsproj" />
-    <Project Path="src/PidanUI.Calc.App/PidanUI.Calc.App.csproj" />
-  </Folder>
+  <Project Path="PidanUI.Calc.Core/PidanUI.Calc.Core.fsproj" />
+  <Project Path="PidanUI.Calc.App/PidanUI.Calc.App.csproj" />
 </Solution>
