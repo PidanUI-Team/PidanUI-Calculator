@@ -7,7 +7,7 @@ namespace PidanUI.Calc.App;
 public static class AppConstants
 {
     /// <summary>应用名称，用于主窗口标题与系统提示框标题。</summary>
-    public const string AppName = "蛋仔计算器";
+    public const string AppName = "PidanUI 计算器";
 
     /// <summary>设置窗口标题。</summary>
     public const string SettingsWindowTitle = "设置 - " + AppName;

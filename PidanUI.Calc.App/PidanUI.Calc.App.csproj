@@ -15,6 +15,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+	<!--
+	<ApplicationIcon>Assets/calcicon.ico</ApplicationIcon>
+	-->
+	<AssemblyTitle>PidanUI 计算器</AssemblyTitle>
+	<AssemblyVersion>1.0.0.0</AssemblyVersion>
+	<Company>PidanUI Team</Company>
+	<Copyright>2026 PidanUI Team</Copyright>
   </PropertyGroup>
 
 </Project>
