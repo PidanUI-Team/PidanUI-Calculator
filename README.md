@@ -77,17 +77,17 @@
 PidanUI-Calc/
 ├── LICENSE-CalcWindow          # AGPL v3 许可证
 ├── PidanUI-Calc.slnx           # 解决方案（.slnx）
-└── src/
-    ├── PidanUI.Calc.Core/      # F# 纯计算核心（net10.0）
-    │   ├── CalculatorTypes.fs  # 枚举、快照、历史条目、精度策略
-    │   └── CalculatorEngine.fs # 计算状态机
-    └── PidanUI.Calc.App/       # C# / WPF 界面（net10.0-windows）
-        ├── App.xaml / App.xaml.cs
-        ├── AppConstants.cs
-        ├── MainWindow.xaml / MainWindow.xaml.cs
-        ├── SettingsWindow.xaml / SettingsWindow.xaml.cs
-        ├── Settings/           # AppSettings、SettingsService（config.json 持久化）
-        └── Assets/             # 侧栏图标与等号键贴图
+├──
+├── PidanUI.Calc.Core/      # F# 纯计算核心（net10.0）
+│   ├── CalculatorTypes.fs  # 枚举、快照、历史条目、精度策略
+│   └── CalculatorEngine.fs # 计算状态机
+└── PidanUI.Calc.App/       # C# / WPF 界面（net10.0-windows）
+    ├── App.xaml / App.xaml.cs
+    ├── AppConstants.cs
+    ├── MainWindow.xaml / MainWindow.xaml.cs
+    ├── SettingsWindow.xaml / SettingsWindow.xaml.cs
+    ├── Settings/           # AppSettings、SettingsService（config.json 持久化）
+    └── Assets/             # 侧栏图标与等号键贴图
 ```
 
 ## 构建与运行
