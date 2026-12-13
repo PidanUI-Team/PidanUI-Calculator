@@ -16,10 +16,10 @@ public partial class SettingsWindow : Window
     private readonly AppSettings _settings;
 
     // 计算页选项与枚举/布尔值的映射
-    private static readonly string[] AngleItems = { "度 (°)", "弧度 (rad)" };
-    private static readonly string[] StartModeItems = { "输入值", "科学计算" };
-    private static readonly string[] PrecisionItems = { "四舍五入（推荐）", "完整精度" };
-    private static readonly int[] HistoryLimitOptions = { 10, 20, 50, 100, 200, 500 };
+    private static readonly string[] AngleItems = ["度 (°)", "弧度 (rad)"];
+    private static readonly string[] StartModeItems = ["输入值", "科学计算"];
+    private static readonly string[] PrecisionItems = ["四舍五入（推荐）", "完整精度"];
+    private static readonly int[] HistoryLimitOptions = [10, 20, 50, 100, 200, 500];
     private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
 
     /// <summary>
