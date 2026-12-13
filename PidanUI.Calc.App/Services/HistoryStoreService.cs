@@ -15,7 +15,7 @@ namespace PidanUI.Calc.App.Services;
 /// </summary>
 internal static class HistoryStoreService
 {
-    private static readonly object Sync = new();
+    private static readonly Lock _sync = new();
     private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
 
@@ -24,12 +24,11 @@ internal static class HistoryStoreService
         Path.Combine(AppContext.BaseDirectory, AppConstants.HistoriesFolderName);
 
     /// <summary>把一条历史追加到当天的存档文件。</summary>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "History archival must never disrupt calculator operation.")]
     public static void Append(HistoryEntry entry)
     {
         try
         {
-            lock (Sync)
+            lock (_sync)
             {
                 Directory.CreateDirectory(HistoryDirectory);
                 string fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".jsonl";
@@ -61,7 +60,6 @@ internal static class HistoryStoreService
     /// 读取全部历史存档，按日期倒序（最新一天在前）、天内按记录先后分组返回。
     /// 单条损坏的 JSON 行会被跳过；IO 失败时返回已读到的部分，不影响界面显示。
     /// </summary>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Reading archival files must never disrupt the settings UI.")]
     public static IReadOnlyList<DailyHistory> LoadAll()
     {
         List<DailyHistory> groups = [];
@@ -113,7 +111,6 @@ internal static class HistoryStoreService
     }
 
     /// <summary>删除所有历史存档文件（供"清空历史"使用）。</summary>
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "History archival must never disrupt calculator operation.")]
     public static void ClearAll()
     {
         try
