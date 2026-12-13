@@ -35,7 +35,7 @@ internal static class StylusInput
         window.PreviewStylusMove += OnStylusMove;
         window.PreviewStylusUp += OnStylusUp;
         // 触点被系统或其他元素抢走时兜底清掉按下态，避免按键一直高亮
-        window.AddHandler(UIElement.LostStylusCaptureEvent, new EventHandler<StylusEventArgs>(OnLostStylusCapture), handledEventsToo: true);
+        window.AddHandler(UIElement.LostStylusCaptureEvent, new StylusEventHandler(OnLostStylusCapture), handledEventsToo: true);
         // 窗口失去激活（切到别的程序、弹出模态设置窗）时触摸链可能中断，统一复位
         window.Deactivated += (_, _) => ReleaseAll();
     }
