@@ -99,6 +99,11 @@ public partial class MainWindow : Window
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = _settings.WindowLeft;
             Top = _settings.WindowTop;
+            // 上次所在的显示器可能已经断开，坐标落在所有屏幕之外时回退到居中，避免窗口"消失"
+            if (!IsOnAnyScreen(_settings.WindowLeft, _settings.WindowTop))
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
         }
         else if (_settings.StartCentered)
         {
@@ -337,6 +342,20 @@ public partial class MainWindow : Window
         DisplayText.Text = _engine.Display;
         _angleUnit = _engine.AngleUnit;
         string angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
-        btnAngleMode.Content = angleLabel;
+        // 标签没变就别重设 Content：每次赋值都会让内容呈现器失效重排
+        if (btnAngleMode.Content as string != angleLabel)
+        {
+            btnAngleMode.Content = angleLabel;
+        }
+    }
+
+    /// <summary>判断窗口左上角是否落在虚拟屏幕范围内（留 40px 余量，保证标题栏能被抓取）。</summary>
+    private static bool IsOnAnyScreen(double left, double top)
+    {
+        const double margin = 40;
+        return left >= SystemParameters.VirtualScreenLeft
+            && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - margin
+            && top >= SystemParameters.VirtualScreenTop
+            && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - margin;
     }
 }

@@ -36,7 +36,7 @@ public partial class SettingsWindow : Window
         InitializeCombos();
         LoadSettingsToControls();
         UpdateDecimalPlacesEnabled();
-        RefreshHistory();
+        // 历史页不在这里读盘：ShowPage(3) 切到历史页时才加载，打开设置窗口保持轻量
         ShowPage(0);
     }
 
@@ -164,9 +164,8 @@ public partial class SettingsWindow : Window
         _settings.RememberPosition = ChkRememberPosition.IsChecked == true;
 
         _settings.HistoryEnabled = ChkHistoryEnabled.IsChecked == true;
-        int[] limits = [10, 20, 50, 100, 200, 500];
         _settings.HistoryLimit = CboHistoryLimit.SelectedIndex >= 0
-            ? limits[CboHistoryLimit.SelectedIndex]
+            ? HistoryLimitOptions[CboHistoryLimit.SelectedIndex]
             : 50;
 
         // 应用回引擎并持久化
