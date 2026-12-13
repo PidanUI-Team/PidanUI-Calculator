@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace PidanUI.Calc.App;
@@ -15,18 +16,20 @@ internal static partial class NativeMethods
     private const int WsMinimizeBox = 0x00020000;
 
     // 源生成 P/Invoke：编译时生成封送代码，避免运行时 DllImport 的反射式解析。
-    // 仅传 IntPtr/int，无需 StringMarshalling；SetLastError 供失败诊断。
+    // 仅传 nint/int，无需 StringMarshalling；SetLastError 供失败诊断。
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-    private static partial int GetWindowLong(IntPtr hWnd, int nIndex);
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
+    private static partial int GetWindowLong(nint hWnd, int nIndex);
 
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
-    private static partial int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
+    private static partial int SetWindowLong(nint hWnd, int nIndex, int dwNewLong);
 
     /// <summary>
     /// 为窗口补回最小化按钮，保留 NoResize 的不可缩放行为。
     /// SetWindowLong 返回原样式值，0 表示设置失败，记录 Win32 错误码供诊断。
     /// </summary>
-    public static void EnableMinimizeButton(IntPtr hWnd)
+    public static void EnableMinimizeButton(nint hWnd)
     {
         var previousStyle = GetWindowLong(hWnd, GwlStyle);
         var result = SetWindowLong(hWnd, GwlStyle, previousStyle | WsMinimizeBox);
