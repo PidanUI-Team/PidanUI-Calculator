@@ -32,9 +32,9 @@ internal static class HistoryStoreService
             lock (Sync)
             {
                 Directory.CreateDirectory(HistoryDirectory);
-                var fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".jsonl";
-                var path = Path.Combine(HistoryDirectory, fileName);
-                var line = JsonSerializer.Serialize(
+                string fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".jsonl";
+                string path = Path.Combine(HistoryDirectory, fileName);
+                string line = JsonSerializer.Serialize(
                     new
                     {
                         entry.Timestamp,
@@ -76,10 +76,10 @@ internal static class HistoryStoreService
             // 文件名形如 yyyy-MM-dd.jsonl，字典序倒序即日期倒序
             Array.Sort(files, (a, b) => string.CompareOrdinal(Path.GetFileName(b), Path.GetFileName(a)));
 
-            foreach (var file in files)
+            foreach (string file in files)
             {
                 var entries = new List<ArchivedEntry>();
-                foreach (var line in File.ReadLines(file))
+                foreach (string line in File.ReadLines(file))
                 {
                     if (string.IsNullOrWhiteSpace(line))
                     {
@@ -122,7 +122,7 @@ internal static class HistoryStoreService
             {
                 return;
             }
-            foreach (var file in Directory.GetFiles(HistoryDirectory, "*.jsonl"))
+            foreach (string file in Directory.GetFiles(HistoryDirectory, "*.jsonl"))
             {
                 File.Delete(file);
             }

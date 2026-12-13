@@ -36,9 +36,9 @@ internal static class LogService
             lock (Sync)
             {
                 Directory.CreateDirectory(LogDirectory);
-                var fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".log";
-                var path = Path.Combine(LogDirectory, fileName);
-                var line = $"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", invariant)}] [{level}] {message}{Environment.NewLine}";
+                string fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".log";
+                string path = Path.Combine(LogDirectory, fileName);
+                string line = $"[{DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", invariant)}] [{level}] {message}{Environment.NewLine}";
                 File.AppendAllText(path, line, Encoding.UTF8);
             }
         }

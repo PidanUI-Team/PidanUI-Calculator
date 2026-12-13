@@ -13,7 +13,7 @@ internal static class RetentionService
     /// <summary>清理日志与历史目录中超过保留期的文件，返回删除数量。</summary>
     public static int CleanExpired()
     {
-        var deleted = 0;
+        int deleted = 0;
         deleted += CleanDirectory(LogService.LogDirectory);
         deleted += CleanDirectory(HistoryStoreService.HistoryDirectory);
         return deleted;
@@ -22,7 +22,7 @@ internal static class RetentionService
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A locked/unreadable file must not abort cleanup of the remaining files.")]
     private static int CleanDirectory(string directory)
     {
-        var deleted = 0;
+        int deleted = 0;
         try
         {
             if (!Directory.Exists(directory))
@@ -30,8 +30,8 @@ internal static class RetentionService
                 return 0;
             }
 
-            var cutoff = DateTime.Now.AddDays(-AppConstants.RetentionDays);
-            foreach (var path in Directory.EnumerateFiles(directory))
+            DateTime cutoff = DateTime.Now.AddDays(-AppConstants.RetentionDays);
+            foreach (string path in Directory.EnumerateFiles(directory))
             {
                 try
                 {

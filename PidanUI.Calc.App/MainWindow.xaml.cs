@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         _engine.ErrorRaised.Subscribe(new Observer<string>(message => LogService.Warn($"计算错误：{message}")));
 
         // 启动时加载设置；若 config.json 损坏被自动重置，给出一次性提示。
-        _settings = SettingsService.Load(out var damaged);
+        _settings = SettingsService.Load(out bool damaged);
         if (damaged)
         {
             LogService.Warn("config.json 损坏，已自动重置为默认设置。");
@@ -138,7 +138,7 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
+        nint hwnd = new WindowInteropHelper(this).Handle;
         NativeMethods.EnableMinimizeButton(hwnd);
     }
 
@@ -166,7 +166,7 @@ public partial class MainWindow : Window
 
     private void DigitButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && char.TryParse(button.Content?.ToString(), out var digit))
+        if (sender is Button button && char.TryParse(button.Content?.ToString(), out char digit))
         {
             _engine.InputDigit(digit);
             SyncDisplay();
@@ -188,7 +188,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var op = button.Content?.ToString() switch
+        ArithmeticOperator op = button.Content?.ToString() switch
         {
             "+" => ArithmeticOperator.Add,
             "-" => ArithmeticOperator.Subtract,
@@ -230,7 +230,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var fn = button.Content?.ToString() switch
+        ScientificFunction? fn = button.Content?.ToString() switch
         {
             "sin" => ScientificFunction.Sine,
             "cos" => ScientificFunction.Cosine,
@@ -335,7 +335,7 @@ public partial class MainWindow : Window
     {
         DisplayText.Text = _engine.Display;
         _angleUnit = _engine.AngleUnit;
-        var angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
+        string angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
         btnAngleMode.Content = angleLabel;
     }
 }

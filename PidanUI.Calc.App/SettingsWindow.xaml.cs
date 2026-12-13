@@ -43,14 +43,14 @@ public partial class SettingsWindow : Window
 
     private void InitializeCombos()
     {
-        for (var i = 0; i <= 10; i++)
+        for (int i = 0; i <= 10; i++)
         {
             CboDecimalPlaces.Items.Add(i.ToString(invariant));
         }
-        foreach (var item in AngleItems) CboAngleUnit.Items.Add(item);
-        foreach (var item in StartModeItems) CboStartMode.Items.Add(item);
-        foreach (var item in PrecisionItems) CboPrecision.Items.Add(item);
-        foreach (var n in HistoryLimitOptions)
+        foreach (string item in AngleItems) CboAngleUnit.Items.Add(item);
+        foreach (string item in StartModeItems) CboStartMode.Items.Add(item);
+        foreach (string item in PrecisionItems) CboPrecision.Items.Add(item);
+        foreach (int n in HistoryLimitOptions)
         {
             CboHistoryLimit.Items.Add(n.ToString(invariant));
         }
@@ -72,7 +72,7 @@ public partial class SettingsWindow : Window
         ChkRememberPosition.IsChecked = _settings.RememberPosition;
 
         ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
-        var limitIndex = Array.IndexOf(HistoryLimitOptions, _settings.HistoryLimit);
+        int limitIndex = Array.IndexOf(HistoryLimitOptions, _settings.HistoryLimit);
         CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
     }
 

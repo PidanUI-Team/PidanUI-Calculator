@@ -41,7 +41,7 @@ internal static class SettingsService
                 return fresh;
             }
 
-            var json = File.ReadAllText(ConfigPath);
+            string json = File.ReadAllText(ConfigPath);
             var loaded = JsonSerializer.Deserialize<AppSettings>(json, Options);
             if (loaded is null)
             {
@@ -69,7 +69,7 @@ internal static class SettingsService
     {
         try
         {
-            var json = JsonSerializer.Serialize(settings, Options);
+            string json = JsonSerializer.Serialize(settings, Options);
             File.WriteAllText(ConfigPath, json);
         }
         catch

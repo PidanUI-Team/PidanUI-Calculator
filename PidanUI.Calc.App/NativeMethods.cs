@@ -34,8 +34,8 @@ internal static partial class NativeMethods
     /// </summary>
     public static void EnableMinimizeButton(nint hWnd)
     {
-        var previousStyle = GetWindowLong(hWnd, GwlStyle);
-        var result = SetWindowLong(hWnd, GwlStyle, previousStyle | WsMinimizeBox);
+        int previousStyle = GetWindowLong(hWnd, GwlStyle);
+        int result = SetWindowLong(hWnd, GwlStyle, previousStyle | WsMinimizeBox);
         if (result == 0)
         {
             Debug.WriteLine($"SetWindowLong 未能启用最小化按钮，Win32 错误码：{Marshal.GetLastPInvokeError()}");

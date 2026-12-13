@@ -13,7 +13,7 @@ public partial class App : Application
         base.OnStartup(e);
 
         // 启动时淘汰超过保留期的日志与历史存档文件。
-        var deleted = RetentionService.CleanExpired();
+        int deleted = RetentionService.CleanExpired();
         LogService.Info($"应用启动，清理过期文件 {deleted} 个。");
     }
 
