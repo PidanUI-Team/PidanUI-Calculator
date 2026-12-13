@@ -367,3 +367,7 @@ FodyWeavers.xsd
 .idea/
 .trae/
 .workbuddy/
+
+# 运行时生成的日志与历史存档（绿色部署，不入库）
+Logs/
+Histories/

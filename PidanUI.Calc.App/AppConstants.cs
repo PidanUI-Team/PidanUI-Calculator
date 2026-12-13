@@ -14,4 +14,13 @@ public static class AppConstants
 
     /// <summary>设置文件名，位于可执行文件同目录。</summary>
     public const string ConfigFileName = "config.json";
+
+    /// <summary>运行日志文件夹名，位于可执行文件同目录。</summary>
+    public const string LogsFolderName = "Logs";
+
+    /// <summary>计算历史存档文件夹名，位于可执行文件同目录。</summary>
+    public const string HistoriesFolderName = "Histories";
+
+    /// <summary>日志与历史文件的保留天数（两周），超过期限的文件在启动时删除。</summary>
+    public const int RetentionDays = 14;
 }

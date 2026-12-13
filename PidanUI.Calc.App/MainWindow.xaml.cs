@@ -2,6 +2,7 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using PidanUI.Calc.App.Services;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -37,8 +38,21 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // 引擎每记入一条历史，存档到 Histories；写入失败由服务内部静默处理。
+        // F# 事件以 IObservable 暴露，用 Subscribe 订阅（引擎与窗口同生命周期，无需退订）。
+        _engine.HistoryEntryAdded.Subscribe(new Observer<HistoryEntry>(entry =>
+        {
+            HistoryStoreService.Append(entry);
+            LogService.Info($"计算历史：{entry.Expression} = {entry.Result}");
+        }));
+        _engine.ErrorRaised.Subscribe(new Observer<string>(message => LogService.Warn($"计算错误：{message}")));
+
         // 启动时加载设置；若 config.json 损坏被自动重置，给出一次性提示。
         _settings = SettingsService.Load(out var damaged);
+        if (damaged)
+        {
+            LogService.Warn("config.json 损坏，已自动重置为默认设置。");
+        }
         ApplySettingsToEngine();
 
         SetMode(_settings.StartInInputMode);
@@ -107,11 +121,13 @@ public partial class MainWindow : Window
             // 保存：把副本提升为当前设置，并应用窗口行为（模式与引擎已在窗口内应用）。
             _settings = draft;
             ApplyWindowBehavior(startup: false);
+            LogService.Info("设置已保存。");
         }
         else
         {
             // 取消：引擎可能已被窗口临时改动，用原设置还原回去。
             ApplySettingsToEngine();
+            LogService.Info("设置已取消。");
         }
 
         SyncDisplay();
@@ -257,6 +273,7 @@ public partial class MainWindow : Window
         DesignCanvas.Height = inputMode ? InputDesignHeight : ScientificDesignHeight;
         BtnInputvaluemode.Tag = inputMode ? InputActiveIcon : InputIdleIcon;
         BtnScientificcomputingmode.Tag = inputMode ? ScientificIdleIcon : ScientificActiveIcon;
+        LogService.Info($"切换到{(inputMode ? "输入值" : "科学计算")}模式。");
     }
 
     // ==== 键盘输入 // 让物理键盘与屏幕按键等价

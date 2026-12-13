@@ -40,6 +40,10 @@ type CalculatorEngine() =
     let mutable historyEnabled = true
     let expressionTokens = ResizeArray<string>()
 
+    // 事件源：历史条目写入 / 计算错误发生时通知界面层（用于日志与存档）。引擎自身不依赖任何 IO。
+    let historyEntryAdded = Event<HistoryEntry>()
+    let errorRaised = Event<string>()
+
     // ==== 内部辅助
 
     /// 浮点残差（如 Math.Tan(π)≈-1.2e-16）会格式化成 "-0.00"，去掉负号归一为正零；
@@ -92,6 +96,7 @@ type CalculatorEngine() =
     /// 记录错误并把显示切换到错误态，下一次数字输入会自动重置。
     let fail (message: string) =
         errorMessage <- message
+        errorRaised.Trigger message
         display <- "Error"
         awaitingOperand <- true
         // 错误态作废当前运算链：累加器与待定运算符一并复位，避免后续运算沿用旧值
@@ -143,10 +148,12 @@ type CalculatorEngine() =
     /// 把表达式文本与结果写入历史，超过上限时丢弃最早一条。
     let recordHistory expression result =
         if historyEnabled && expression <> "" then
-            history.Add
+            let entry =
                 { Expression = expression
                   Result = result
                   Timestamp = DateTime.Now.ToString("HH:mm:ss", invariant) }
+            history.Add entry
+            historyEntryAdded.Trigger entry
             if history.Count > historyLimit then
                 history.RemoveAt(0)
 
@@ -193,6 +200,11 @@ type CalculatorEngine() =
             expressionTokens.[count - 1] <- expressionTokens.[count - 1] + "."
 
     // ==== 对外只读状态
+
+    /// 供 C# 订阅：每当一条历史被记录时触发（用于日志/存档持久化）。
+    member _.HistoryEntryAdded = historyEntryAdded.Publish
+    /// 供 C# 订阅：每当进入错误态时触发，携带错误消息（用于日志）。
+    member _.ErrorRaised = errorRaised.Publish
 
     member _.Display = display
     member _.ErrorMessage = errorMessage
