@@ -64,7 +64,7 @@ internal static class HistoryStoreService
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Reading archival files must never disrupt the settings UI.")]
     public static IReadOnlyList<DailyHistory> LoadAll()
     {
-        var groups = new List<DailyHistory>();
+        List<DailyHistory> groups = [];
         try
         {
             if (!Directory.Exists(HistoryDirectory))
@@ -72,13 +72,13 @@ internal static class HistoryStoreService
                 return groups;
             }
 
-            var files = Directory.GetFiles(HistoryDirectory, "*.jsonl");
+            string[] files = Directory.GetFiles(HistoryDirectory, "*.jsonl");
             // 文件名形如 yyyy-MM-dd.jsonl，字典序倒序即日期倒序
             Array.Sort(files, (a, b) => string.CompareOrdinal(Path.GetFileName(b), Path.GetFileName(a)));
 
             foreach (string file in files)
             {
-                var entries = new List<ArchivedEntry>();
+                List<ArchivedEntry> entries = [];
                 foreach (string line in File.ReadLines(file))
                 {
                     if (string.IsNullOrWhiteSpace(line))
@@ -87,7 +87,7 @@ internal static class HistoryStoreService
                     }
                     try
                     {
-                        var entry = JsonSerializer.Deserialize<ArchivedEntry>(line, Options);
+                        ArchivedEntry? entry = JsonSerializer.Deserialize<ArchivedEntry>(line, Options);
                         if (entry is not null)
                         {
                             entries.Add(entry);

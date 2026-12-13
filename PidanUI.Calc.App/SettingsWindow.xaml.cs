@@ -121,11 +121,12 @@ public partial class SettingsWindow : Window
     /// </summary>
     private void RefreshHistory()
     {
+        // 类型名较长（IReadOnlyList<HistoryStoreService.DailyHistory>），保留 var
         var groups = HistoryStoreService.LoadAll();
-        var items = new List<HistoryGroupItem>(groups.Count);
+        List<HistoryGroupItem> items = new(groups.Count);
         foreach (var group in groups)
         {
-            var lines = new List<string>(group.Entries.Count);
+            List<string> lines = new(group.Entries.Count);
             foreach (var entry in group.Entries)
             {
                 lines.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
@@ -162,7 +163,7 @@ public partial class SettingsWindow : Window
         _settings.RememberPosition = ChkRememberPosition.IsChecked == true;
 
         _settings.HistoryEnabled = ChkHistoryEnabled.IsChecked == true;
-        var limits = new[] { 10, 20, 50, 100, 200, 500 };
+        int[] limits = [10, 20, 50, 100, 200, 500];
         _settings.HistoryLimit = CboHistoryLimit.SelectedIndex >= 0
             ? limits[CboHistoryLimit.SelectedIndex]
             : 50;

@@ -110,8 +110,8 @@ public partial class MainWindow : Window
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
         // 传入独立副本：取消时丢弃副本，运行中的设置不受污染。
-        var draft = _settings.Clone();
-        var window = new SettingsWindow(_engine, draft)
+        AppSettings draft = _settings.Clone();
+        SettingsWindow window = new(_engine, draft)
         {
             Owner = this,
         };

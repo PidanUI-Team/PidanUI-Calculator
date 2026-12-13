@@ -36,13 +36,13 @@ internal static class SettingsService
         {
             if (!File.Exists(ConfigPath))
             {
-                var fresh = new AppSettings();
+                AppSettings fresh = new();
                 Save(fresh);
                 return fresh;
             }
 
             string json = File.ReadAllText(ConfigPath);
-            var loaded = JsonSerializer.Deserialize<AppSettings>(json, Options);
+            AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json, Options);
             if (loaded is null)
             {
                 throw new JsonException("配置内容为空。");
@@ -57,7 +57,7 @@ internal static class SettingsService
         {
             // 损坏：重置并回写，让下一次启动直接读到健康文件。
             damaged = true;
-            var reset = new AppSettings();
+            AppSettings reset = new();
             Save(reset);
             return reset;
         }
