@@ -52,7 +52,6 @@ internal static class HistoryStoreService
     }
 
     /// <summary>存档里的一条历史（字段名与 Append 写出的 JSON 一致，SavedAt 等冗余字段会被忽略）。</summary>
-    [SuppressMessage("Performance", "CA1812:Internal class that is apparently never instantiated", Justification = "Instantiated by System.Text.Json during deserialization.")]
     internal sealed record ArchivedEntry(string Timestamp, string Expression, string Result);
 
     /// <summary>某一天的历史分组：日期（yyyy-MM-dd）+ 当天记录。</summary>
