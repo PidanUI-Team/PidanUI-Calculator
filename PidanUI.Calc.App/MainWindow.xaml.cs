@@ -2,8 +2,6 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Runtime.InteropServices;
-using System.Diagnostics;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -28,18 +26,6 @@ public partial class MainWindow : Window
     // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
     private const double InputDesignHeight = 370;
     private const double ScientificDesignHeight = 285;
-
-    // 窗口样式：ResizeMode=NoResize 默认会禁用最小化按钮，这里手动补回 WS_MINIMIZEBOX
-    private const int GwlStyle = -16;
-    private const int WsMinimizeBox = 0x00020000;
-
-    // 源生成 P/Invoke：编译时生成封送代码，避免运行时 DllImport 的反射式解析。
-    // 字符串无关，仅传 IntPtr/int，无需 StringMarshalling；SetLastError 供失败诊断。
-    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
-    private static partial int GetWindowLong(IntPtr hWnd, int nIndex);
-
-    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
-    private static partial int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
     private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
@@ -137,13 +123,7 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         var hwnd = new WindowInteropHelper(this).Handle;
-        var previousStyle = GetWindowLong(hwnd, GwlStyle);
-        // SetWindowLong 返回原样式值，0 表示设置失败；检查返回值并记录错误码以便诊断。
-        var result = SetWindowLong(hwnd, GwlStyle, previousStyle | WsMinimizeBox);
-        if (result == 0)
-        {
-            Debug.WriteLine($"SetWindowLong 未能启用最小化按钮，Win32 错误码：{Marshal.GetLastPInvokeError()}");
-        }
+        NativeMethods.EnableMinimizeButton(hwnd);
     }
 
     // ==== 菜单事件
