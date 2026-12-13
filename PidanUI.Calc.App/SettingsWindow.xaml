@@ -227,7 +227,7 @@
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Background="#FF2E2E3C">
                     <ScrollViewer FontSize="13" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  PanningMode="Vertical">
+                                  PanningMode="VerticalOnly">
                         <ItemsControl x:Name="HistoryList" Margin="4">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -259,7 +259,7 @@
 
             <!-- 快捷键说明页 -->
             <ScrollViewer x:Name="PageShortcuts" Grid.Row="0" Margin="4,0,4,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
-                          PanningMode="Vertical">
+                          PanningMode="VerticalOnly">
                 <StackPanel>
                     <TextBlock Text="键盘快捷键" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
                     <TextBlock Text="数字 0-9 / 小键盘：输入数字" Style="{StaticResource SettingsLabel}" Margin="0,0,0,8" />
