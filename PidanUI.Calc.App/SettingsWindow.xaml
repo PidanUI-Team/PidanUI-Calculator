@@ -82,6 +82,52 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- 历史分组：可折叠的日期分组头（金色加粗 + ▶/▼ 箭头），与深色主题一致 -->
+        <Style x:Key="HistoryGroupExpander" TargetType="Expander">
+            <Setter Property="Foreground" Value="#FFFFD066" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="IsExpanded" Value="True" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <StackPanel>
+                            <ToggleButton x:Name="HeaderSite" Focusable="False" Cursor="Hand"
+                                          Foreground="#FFFFD066"
+                                          Content="{TemplateBinding Header}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent" Padding="6,3">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock x:Name="Arrow" Text="&#x25B6;" Foreground="#FFFFD066"
+                                                           Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <ContentPresenter VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsChecked" Value="True">
+                                                <Setter TargetName="Arrow" Property="Text" Value="&#x25BC;" />
+                                            </Trigger>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Arrow" Property="Foreground" Value="#FFFFFF" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="20,0,0,2" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid Margin="12">
@@ -179,29 +225,29 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <ListBox x:Name="HistoryList" Grid.Row="0" Background="#FF2E2E3C" Foreground="White"
-                         BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="6,2" />
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            <Style.Triggers>
-                                <!-- 日期分组标题：金色加粗、不可选中 -->
-                                <DataTrigger Binding="{Binding IsHeader}" Value="True">
-                                    <Setter Property="Foreground" Value="#FFFFD066" />
-                                    <Setter Property="FontWeight" Value="Bold" />
-                                    <Setter Property="Focusable" Value="False" />
-                                    <Setter Property="IsHitTestVisible" Value="False" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                </ListBox>
+                <Grid Grid.Row="0" Background="#FF2E2E3C">
+                    <ScrollViewer FontSize="13" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="HistoryList" Margin="4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <!-- 每天一个可折叠分组，展开显示当天记录 -->
+                                    <Expander Style="{StaticResource HistoryGroupExpander}" Header="{Binding Date}">
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Foreground="White"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,2" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock x:Name="HistoryEmptyHint" Text="（暂无历史记录）" Foreground="#FFB9B9C6"
+                               FontSize="13" Margin="8,8,0,0" Visibility="Collapsed" />
+                </Grid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                     <CheckBox x:Name="ChkHistoryEnabled" Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0" />
                     <TextBlock Text="最多保存" Style="{StaticResource SettingsLabel}" Margin="0,0,6,0" />

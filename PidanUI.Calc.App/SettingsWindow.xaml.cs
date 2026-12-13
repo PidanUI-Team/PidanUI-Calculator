@@ -116,28 +116,25 @@ public partial class SettingsWindow : Window
     // ==== 历史记录
 
     /// <summary>
-    /// 从 Histories 存档读取全部历史并按天分组显示：日期作分组标题，下面列出当天各条记录。
+    /// 从 Histories 存档读取全部历史并按天分组显示：每天一个可折叠分组，展开后列出当天各条记录。
     /// 直接读文件而非内存，重启设置窗口后依然能看到往日历史。
     /// </summary>
     private void RefreshHistory()
     {
-        HistoryList.Items.Clear();
         var groups = HistoryStoreService.LoadAll();
+        var items = new List<HistoryGroupItem>(groups.Count);
         foreach (var group in groups)
         {
-            HistoryList.Items.Add(new HistoryViewItem { IsHeader = true, Text = group.Date });
+            var lines = new List<string>(group.Entries.Count);
             foreach (var entry in group.Entries)
             {
-                HistoryList.Items.Add(new HistoryViewItem
-                {
-                    Text = $"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}"
-                });
+                lines.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
             }
+            items.Add(new HistoryGroupItem { Date = group.Date, Lines = lines });
         }
-        if (groups.Count == 0)
-        {
-            HistoryList.Items.Add(new HistoryViewItem { Text = "（暂无历史记录）" });
-        }
+
+        HistoryList.ItemsSource = items;
+        HistoryEmptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
@@ -189,9 +186,9 @@ public partial class SettingsWindow : Window
     }
 }
 
-/// <summary>历史列表项：要么是日期分组标题，要么是一条历史明细。</summary>
-internal sealed class HistoryViewItem
+/// <summary>历史记录的一个日期分组：可折叠标题为日期，展开内容为当天记录行。</summary>
+internal sealed class HistoryGroupItem
 {
-    public bool IsHeader { get; init; }
-    public string Text { get; init; } = string.Empty;
+    public string Date { get; init; } = string.Empty;
+    public IReadOnlyList<string> Lines { get; init; } = [];
 }
