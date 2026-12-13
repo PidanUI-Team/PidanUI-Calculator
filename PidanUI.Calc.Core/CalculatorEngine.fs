@@ -19,6 +19,9 @@ type CalculatorEngine() =
     let mutable decimalPlaces = 2
     let mutable errorMessage = ""
 
+    /// 数字输入位数上限：double 有效数字约 15~17 位，超过部分无意义，且逐位拼接会累积成 O(n²) 开销。
+    let maxInputLength = 15
+
     // ==== 显示配置 // 由设置窗口注入，默认保持原有行为
     let mutable useThousandsSeparator = false
     let mutable useScientificNotation = false
@@ -37,11 +40,15 @@ type CalculatorEngine() =
 
     /// 浮点残差（如 Math.Tan(π)≈-1.2e-16）会格式化成 "-0.00"，去掉负号归一为正零；
     /// 用格式化后的字符串判断而非数值阈值，只命中真正的零显示，不误伤 "-0.50" 等负值。
+    /// 科学计数法形如 "-0E-06"、"-0.00E-06"，按 E 拆分后对尾数做同样判断。
     let normalizeNegativeZero (text: string) =
-        if text.StartsWith("-0") && text.Substring(1).Trim('0', '.') = "" then
-            text.Substring(1)
-        else
-            text
+        let isNegativeZero (s: string) =
+            s.StartsWith("-") && s.Substring(1).Trim('0', '.') = ""
+        let mantissa, exponent =
+            match text.IndexOfAny([| 'E'; 'e' |]) with
+            | i when i >= 0 -> text.Substring(0, i), text.Substring(i)
+            | _ -> text, ""
+        if isNegativeZero mantissa then mantissa.Substring(1) + exponent else text
 
     /// 是否需要改用科学计数法：达到大数阈值，或按当前小数位显示会变成 0 的极小非零数。
     /// 小数端用 10^-小数位 作阈值，避免 1.23e-6 这类值被格式化成 0.00 而丢失信息。
@@ -64,6 +71,8 @@ type CalculatorEngine() =
                 else
                     match precisionStrategy with
                     | PrecisionStrategy.FullPrecision -> "R"
+                    // 默认 F/N 格式会把大数完整展开成数百字符，超过阈值时自动切科学计数
+                    | _ when Math.Abs value >= 1e15 -> "E" + string decimalPlaces
                     | _ when useThousandsSeparator -> "N" + string decimalPlaces
                     | _ -> "F" + string decimalPlaces
             normalizeNegativeZero (value.ToString(spec, invariant))
@@ -81,6 +90,9 @@ type CalculatorEngine() =
         errorMessage <- message
         display <- "Error"
         awaitingOperand <- true
+        // 错误态作废当前运算链：累加器与待定运算符一并复位，避免后续运算沿用旧值
+        accumulator <- 0.0
+        pendingOperator <- ArithmeticOperator.None
         expressionTokens.Clear()
 
     /// 二元运算：除数为 0 时返回错误，而不是产生 Infinity。
@@ -194,12 +206,11 @@ type CalculatorEngine() =
     // ==== 配置接口 // 设置窗口注入
 
     member this.SetDecimalPlaces(value: int) =
+        // 配置注入不应改动计算/错误状态，错误态下保持 errorMessage 与 display="Error" 一致
         decimalPlaces <- max 0 (min 10 value)
-        errorMessage <- ""
 
     member this.SetAngleUnit(unit: AngleUnit) =
         angleUnit <- unit
-        errorMessage <- ""
 
     /// 一次性注入显示格式与精度策略（科学计数法阈值固定为 1e6）。
     member this.SetDisplayOptions(thousands: bool, scientific: bool, strategy: PrecisionStrategy) =
@@ -207,7 +218,6 @@ type CalculatorEngine() =
         useScientificNotation <- scientific
         scientificThreshold <- 1e6
         precisionStrategy <- strategy
-        errorMessage <- ""
 
     member this.SetHistoryLimit(value: int) =
         historyLimit <- max 1 (min 500 value)
@@ -230,14 +240,12 @@ type CalculatorEngine() =
             let text = string digit
             if display = "Error" then
                 expressionTokens.Clear()
-            appendDigit text
-            if display = "Error" || awaitingOperand then
-                display <- text
-            elif display = "0" then
-                display <- text
-            else
-                display <- display + text
-            awaitingOperand <- false
+            let isReset = display = "Error" || awaitingOperand || display = "0"
+            // 达到位数上限时忽略后续输入，避免超长串与 O(n²) 拼接开销
+            if isReset || display.Length < maxInputLength then
+                appendDigit text
+                display <- if isReset then text else display + text
+                awaitingOperand <- false
 
     member this.InputDecimalPoint() =
         errorMessage <- ""
@@ -268,7 +276,11 @@ type CalculatorEngine() =
 
         pendingOperator <- operator
         awaitingOperand <- true
-        expressionTokens.Add(operatorSymbol operator)
+        // 连续按运算符时替换末尾运算符，避免 "1 + + 2" 这类畸形表达式
+        if lastTokenIsOperator () then
+            expressionTokens.[expressionTokens.Count - 1] <- operatorSymbol operator
+        else
+            expressionTokens.Add(operatorSymbol operator)
 
     member this.Equals() =
         if pendingOperator <> ArithmeticOperator.None then
@@ -390,4 +402,3 @@ type CalculatorEngine() =
             match angleUnit with
             | AngleUnit.Degree -> AngleUnit.Radian
             | _ -> AngleUnit.Degree
-        errorMessage <- ""

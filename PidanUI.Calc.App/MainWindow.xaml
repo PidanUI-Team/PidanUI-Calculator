@@ -37,8 +37,9 @@
 
             <!-- ==== 显示区 Panel1 (16,8) 384x72 -->
             <Border Canvas.Left="16" Canvas.Top="8" Width="384" Height="72" Background="{StaticResource DisplayFrameBrush}" />
+            <!-- 内屏底色由 DisplayFrameBrush 的内层几何绘制，此处不再重复设置 Background -->
             <TextBlock x:Name="DisplayText" Canvas.Left="36" Canvas.Top="24" Width="343" Height="37"
-                       Background="{StaticResource DisplayBrush}" Foreground="White"
+                       Foreground="White"
                        FontFamily="Impact" FontSize="24" TextAlignment="Right" VerticalAlignment="Center"
                        Padding="0,0,8,0" Text="0" />
 

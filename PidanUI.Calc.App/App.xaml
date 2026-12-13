@@ -30,7 +30,6 @@
 
         <SolidColorBrush x:Key="ShellBrush" Color="#FF38384A" />
         <SolidColorBrush x:Key="SidebarBrush" Color="#FF36363E" />
-        <SolidColorBrush x:Key="DisplayBrush" Color="#FF676794" />
 
         <!-- ==== 数字键：纯色底 + 模板圆角 8，按下时切换为按下态画刷 ==== -->
         <Style x:Key="CalcKey" TargetType="Button">
