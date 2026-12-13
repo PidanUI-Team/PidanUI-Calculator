@@ -276,33 +276,31 @@ public partial class MainWindow : Window
     {
         base.OnKeyDown(e);
 
-        var handled = true;
-        switch (e.Key)
+        Action? keyboardAction = e.Key switch
         {
-            case Key.D0 or Key.NumPad0: _engine.InputDigit('0'); break;
-            case Key.D1 or Key.NumPad1: _engine.InputDigit('1'); break;
-            case Key.D2 or Key.NumPad2: _engine.InputDigit('2'); break;
-            case Key.D3 or Key.NumPad3: _engine.InputDigit('3'); break;
-            case Key.D4 or Key.NumPad4: _engine.InputDigit('4'); break;
-            case Key.D5 or Key.NumPad5: _engine.InputDigit('5'); break;
-            case Key.D6 or Key.NumPad6: _engine.InputDigit('6'); break;
-            case Key.D7 or Key.NumPad7: _engine.InputDigit('7'); break;
-            case Key.D8 or Key.NumPad8: _engine.InputDigit('8'); break;
-            case Key.D9 or Key.NumPad9: _engine.InputDigit('9'); break;
-            case Key.OemPeriod or Key.Decimal: _engine.InputDecimalPoint(); break;
-            case Key.Add: _engine.SetOperator(ArithmeticOperator.Add); break;
-            case Key.Subtract: _engine.SetOperator(ArithmeticOperator.Subtract); break;
-            case Key.Multiply: _engine.SetOperator(ArithmeticOperator.Multiply); break;
-            case Key.Divide: _engine.SetOperator(ArithmeticOperator.Divide); break;
-            case Key.OemPlus: _engine.SetOperator(ArithmeticOperator.Add); break;
-            case Key.OemMinus: _engine.SetOperator(ArithmeticOperator.Subtract); break;
-            case Key.Enter: _engine.Equals(); break;
+            Key.D0 or Key.NumPad0 => () => _engine.InputDigit('0'),
+            Key.D1 or Key.NumPad1 => () => _engine.InputDigit('1'),
+            Key.D2 or Key.NumPad2 => () => _engine.InputDigit('2'),
+            Key.D3 or Key.NumPad3 => () => _engine.InputDigit('3'),
+            Key.D4 or Key.NumPad4 => () => _engine.InputDigit('4'),
+            Key.D5 or Key.NumPad5 => () => _engine.InputDigit('5'),
+            Key.D6 or Key.NumPad6 => () => _engine.InputDigit('6'),
+            Key.D7 or Key.NumPad7 => () => _engine.InputDigit('7'),
+            Key.D8 or Key.NumPad8 => () => _engine.InputDigit('8'),
+            Key.D9 or Key.NumPad9 => () => _engine.InputDigit('9'),
+            Key.OemPeriod or Key.Decimal => _engine.InputDecimalPoint,
+            Key.Add or Key.OemPlus => () => _engine.SetOperator(ArithmeticOperator.Add),
+            Key.Subtract or Key.OemMinus => () => _engine.SetOperator(ArithmeticOperator.Subtract),
+            Key.Multiply => () => _engine.SetOperator(ArithmeticOperator.Multiply),
+            Key.Divide => () => _engine.SetOperator(ArithmeticOperator.Divide),
+            Key.Enter => _engine.Equals,
             // 清除(Delete/Esc)与退格(Backspace)由窗口 InputBindings 走命令，不再在此直接绑定
-            default: handled = false; break;
-        }
+            _ => null
+        };
 
-        if (handled)
+        if (keyboardAction is not null)
         {
+            keyboardAction();
             SyncDisplay();
             e.Handled = true;
         }
