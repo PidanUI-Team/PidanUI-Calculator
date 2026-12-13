@@ -150,7 +150,7 @@ type CalculatorEngine() =
             if history.Count > historyLimit then
                 history.RemoveAt(0)
 
-    /// 表达式 token 以空格相连，读起来形如 "12 + 8 = 20.00"。
+    /// 表达式 token 以空格相连，读起来形如 "12 + 8"（不含 "="，等号由界面展示层拼接）。
     let joinExpression () = String.Join(" ", expressionTokens)
 
     /// 结算后清空 token，并把结果作为新一轮的起始操作数。
@@ -291,7 +291,8 @@ type CalculatorEngine() =
             let current = parseDisplay ()
             match applyBinary accumulator current pendingOperator with
             | Ok result ->
-                let expression = joinExpression () + " ="
+                // Expression 只保存纯表达式，"=" 由界面展示层统一拼接，避免重复。
+                let expression = joinExpression ()
                 display <- formatResult result
                 accumulator <- result
                 errorMessage <- ""
@@ -397,7 +398,7 @@ type CalculatorEngine() =
 
         // 科学函数作为单目运算写入历史；失败态（fail 已清空 token）不记录。
         if display <> "Error" then
-            recordHistory (fnName + "(" + string value + ") =") display
+            recordHistory (fnName + "(" + string value + ")") display
             restartExpressionWith display
         awaitingOperand <- true
 
