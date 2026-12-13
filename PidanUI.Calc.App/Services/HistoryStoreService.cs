@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 using PidanUI.Calc.Core;
 
@@ -15,7 +13,6 @@ namespace PidanUI.Calc.App.Services;
 /// </summary>
 internal static class HistoryStoreService
 {
-    private static readonly Lock _sync = new();
     private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = false };
 
@@ -26,28 +23,20 @@ internal static class HistoryStoreService
     /// <summary>把一条历史追加到当天的存档文件。</summary>
     public static void Append(HistoryEntry entry)
     {
-        try
-        {
-            lock (_sync)
+        // 只取一次当前时间：文件名与 SavedAt 必须落在同一天
+        DateTime now = DateTime.Now;
+        string fileName = now.ToString("yyyy-MM-dd", invariant) + ".jsonl";
+        string line = JsonSerializer.Serialize(
+            new
             {
-                Directory.CreateDirectory(HistoryDirectory);
-                string fileName = DateTime.Now.ToString("yyyy-MM-dd", invariant) + ".jsonl";
-                string path = Path.Combine(HistoryDirectory, fileName);
-                string line = JsonSerializer.Serialize(
-                    new
-                    {
-                        entry.Timestamp,
-                        entry.Expression,
-                        entry.Result,
-                        SavedAt = DateTime.Now.ToString("HH:mm:ss", invariant)
-                    }, Options);
-                File.AppendAllText(path, line + Environment.NewLine, Encoding.UTF8);
-            }
-        }
-        catch
-        {
-            // 历史落盘失败不影响计算运行
-        }
+                entry.Timestamp,
+                entry.Expression,
+                entry.Result,
+                SavedAt = now.ToString("HH:mm:ss", invariant)
+            }, Options);
+
+        // 写盘由后台队列完成，计算与触摸操作不会被磁盘 IO 拖慢
+        FileWriteQueue.Enqueue(Path.Combine(HistoryDirectory, fileName), line + Environment.NewLine);
     }
 
     /// <summary>存档里的一条历史（字段名与 Append 写出的 JSON 一致，SavedAt 等冗余字段会被忽略）。</summary>
@@ -113,6 +102,8 @@ internal static class HistoryStoreService
     /// <summary>删除所有历史存档文件（供"清空历史"使用）。</summary>
     public static void ClearAll()
     {
+        // 先等队列里没写完的历史落盘，否则刚算完的几条可能在删除之后又被追加进新文件
+        FileWriteQueue.Drain(TimeSpan.FromMilliseconds(500));
         try
         {
             if (!Directory.Exists(HistoryDirectory))

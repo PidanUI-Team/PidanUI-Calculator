@@ -226,26 +226,46 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Background="#FF2E2E3C">
-                    <ScrollViewer FontSize="13" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  PanningMode="VerticalOnly">
-                        <ItemsControl x:Name="HistoryList" Margin="4">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <!-- 每天一个可折叠分组，展开显示当天记录 -->
-                                    <Expander Style="{StaticResource HistoryGroupExpander}" Header="{Binding Date}">
-                                        <ItemsControl ItemsSource="{Binding Lines}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding}" Foreground="White"
-                                                               TextTrimming="CharacterEllipsis" Margin="0,2" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </Expander>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                    <!-- 用 ListBox 承载历史：自带 ScrollViewer 与虚拟化，条目多时不会一次性创建全部文本 -->
+                    <ListBox x:Name="HistoryList" Margin="4" FontSize="13"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ScrollViewer.PanningMode="VerticalOnly"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.ScrollUnit="Pixel">
+                        <ListBox.ItemContainerStyle>
+                            <!-- 去掉列表项的选中/悬停外观，只保留内容，看起来仍像普通分组列表 -->
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <ContentPresenter />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <!-- 每天一个可折叠分组，展开显示当天记录 -->
+                                <Expander Style="{StaticResource HistoryGroupExpander}" Header="{Binding Date}">
+                                    <ItemsControl ItemsSource="{Binding Lines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" Foreground="White"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,2" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Expander>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                     <TextBlock x:Name="HistoryEmptyHint" Text="（暂无历史记录）" Foreground="#FFB9B9C6"
                                FontSize="13" Margin="8,8,0,0" Visibility="Collapsed" />
                 </Grid>
