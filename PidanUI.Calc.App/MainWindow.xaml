@@ -94,29 +94,23 @@
                 <!-- 余切 cot：角度模式下引擎先转为弧度再计算，sin=0 的角度返回 Error -->
                 <Button x:Name="btnCot" Canvas.Left="312" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Click="ScientificButton_Click" />
                 <!-- 第二行 relative y=78 -->
+                <!-- 余割 csc=1/sin：sin=0 的角度无定义，返回 Error -->
+                <Button x:Name="btnCsc" Canvas.Left="24" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="csc" Click="ScientificButton_Click" />
+                <!-- 正割 sec=1/cos：cos=0 的角度无定义，返回 Error -->
+                <Button x:Name="btnSec" Canvas.Left="120" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sec" Click="ScientificButton_Click" />
                 <!-- 平方根：负数返回 Error -->
-                <Button x:Name="btnSqrn" Canvas.Left="24" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
+                <Button x:Name="btnSqrn" Canvas.Left="216" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
                 <!-- 平方 -->
-                <Button x:Name="btnSqr" Canvas.Left="120" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
-                <!-- 绝对值 |x| -->
-                <Button x:Name="btnAbs" Canvas.Left="216" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
-                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
-                <Button x:Name="btnFactorial" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
+                <Button x:Name="btnSqr" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
                 <!-- 第三行 relative y=133 -->
                 <!-- 清除：科学面板内的 C，与底行 btnClear 共用同一处理 -->
                 <Button x:Name="btnClear2" Canvas.Left="24" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
                 <!-- 角度/弧度切换：全面板唯一的切换按钮（原设计此位为 Bksp） -->
                 <Button x:Name="btnAngleMode" Canvas.Left="120" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
-                <!-- Panel4 relative (216,133) 176x40 -->
-                <Border Canvas.Left="216" Canvas.Top="133" Width="176" Height="40" Background="{StaticResource EqualsBrush}" CornerRadius="8">
-                    <Canvas>
-                        <TextBlock Canvas.Left="4" Canvas.Top="7" Text="保留" Foreground="White" FontFamily="方正兰亭圆简体_粗, Microsoft YaHei" FontSize="12" />
-                        <TextBox x:Name="DecimalPlacesBox" Canvas.Left="60" Canvas.Top="3" Width="53" Height="31"
-                                 Text="2" FontFamily="方正兰亭圆简体_粗, Microsoft YaHei" FontSize="12" TextAlignment="Center"
-                                 VerticalContentAlignment="Center" />
-                        <TextBlock Canvas.Left="113" Canvas.Top="7" Text="位小数" Foreground="White" FontFamily="方正兰亭圆简体_粗, Microsoft YaHei" FontSize="12" />
-                    </Canvas>
-                </Border>
+                <!-- 绝对值 |x| -->
+                <Button x:Name="btnAbs" Canvas.Left="216" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
+                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
+                <Button x:Name="btnFactorial" Canvas.Left="312" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
             </Canvas>
 
             <!-- ==== 底行 y=310：两模式共用 -->

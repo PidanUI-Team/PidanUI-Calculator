@@ -321,7 +321,9 @@ type CalculatorEngine() =
             | AngleUnit.Degree, ScientificFunction.Sine
             | AngleUnit.Degree, ScientificFunction.Cosine
             | AngleUnit.Degree, ScientificFunction.Tangent
-            | AngleUnit.Degree, ScientificFunction.Cotangent -> value * Math.PI / 180.0
+            | AngleUnit.Degree, ScientificFunction.Cotangent
+            | AngleUnit.Degree, ScientificFunction.Cosecant
+            | AngleUnit.Degree, ScientificFunction.Secant -> value * Math.PI / 180.0
             | _ -> value
 
         let fnName =
@@ -330,6 +332,8 @@ type CalculatorEngine() =
             | ScientificFunction.Cosine -> "cos"
             | ScientificFunction.Tangent -> "tan"
             | ScientificFunction.Cotangent -> "cot"
+            | ScientificFunction.Cosecant -> "csc"
+            | ScientificFunction.Secant -> "sec"
             | ScientificFunction.Absolute -> "abs"
             | ScientificFunction.Square -> "sqr"
             | ScientificFunction.SquareRoot -> "√"
@@ -349,6 +353,16 @@ type CalculatorEngine() =
                 fail "Cotangent is undefined at this angle."
             else
                 display <- formatResult (Math.Cos trigValue / Math.Sin trigValue)
+        | ScientificFunction.Cosecant ->
+            if isCotangentUndefined value then
+                fail "Cosecant is undefined at this angle."
+            else
+                display <- formatResult (1.0 / Math.Sin trigValue)
+        | ScientificFunction.Secant ->
+            if isTangentUndefined value then
+                fail "Secant is undefined at this angle."
+            else
+                display <- formatResult (1.0 / Math.Cos trigValue)
         | ScientificFunction.Absolute -> display <- formatResult (Math.Abs value)
         | ScientificFunction.Square -> display <- formatResult (value * value)
         | ScientificFunction.SquareRoot ->

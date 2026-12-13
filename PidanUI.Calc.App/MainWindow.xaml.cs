@@ -51,8 +51,6 @@ public partial class MainWindow : Window
         SetMode(_settings.StartInInputMode);
         ApplyWindowBehavior(startup: true);
         SyncDisplay();
-        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
-        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
 
         if (damaged)
         {
@@ -124,8 +122,6 @@ public partial class MainWindow : Window
         }
 
         SyncDisplay();
-        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
-        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
     }
 
     // ==== 窗口句柄初始化后启用最小化按钮（保留 NoResize 的不可缩放行为）
@@ -231,6 +227,8 @@ public partial class MainWindow : Window
             "cos" => ScientificFunction.Cosine,
             "tan" => ScientificFunction.Tangent,
             "cot" => ScientificFunction.Cotangent,
+            "csc" => ScientificFunction.Cosecant,
+            "sec" => ScientificFunction.Secant,
             "|x|" => ScientificFunction.Absolute,
             "√" => ScientificFunction.SquareRoot,
             "x²" => ScientificFunction.Square,
