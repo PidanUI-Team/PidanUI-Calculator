@@ -24,10 +24,9 @@ internal static class StylusInput
     /// <summary>为窗口启用触摸/笔支持；窗口内所有按键共用同一套规则。</summary>
     public static void Enable(Window window)
     {
-        // 计算器用不到长按菜单、轻扫导航与点按水波纹，全部关闭以免误操作
+        // 计算器用不到长按菜单、轻扫导航，全部关闭以免误操作
         Stylus.SetIsPressAndHoldEnabled(window, false);
         Stylus.SetIsFlicksEnabled(window, false);
-        Stylus.SetIsTapFeedbackEnabled(window, false);
 
         // 优先用主题里的按下态画刷；资源缺失时保留上一次取到的值
         if (window.TryFindResource("KeyPressedBrush") is Brush brush)
