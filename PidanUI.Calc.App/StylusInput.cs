@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 
 namespace PidanUI.Calc.App;
 
@@ -26,9 +28,12 @@ internal static class StylusInput
         Stylus.SetIsPressAndHoldEnabled(window, false);
         Stylus.SetIsFlicksEnabled(window, false);
         Stylus.SetIsTapFeedbackEnabled(window, false);
-        Stylus.SetIsTouchFeedbackEnabled(window, false);
 
-        pressedBrush = window.TryFindResource("KeyPressedBrush") as Brush ?? Brushes.Gray;
+        // 优先用主题里的按下态画刷；资源缺失时保留上一次取到的值
+        if (window.TryFindResource("KeyPressedBrush") is Brush brush)
+        {
+            pressedBrush = brush;
+        }
 
         // 必须用预览阶段：按钮自身的触摸逻辑也挂在 Stylus 上，先一步处理才能避免重复触发
         window.PreviewStylusDown += OnStylusDown;
@@ -44,7 +49,12 @@ internal static class StylusInput
 
     private static void OnStylusDown(object? sender, StylusEventArgs e)
     {
-        Button? button = FindButton(sender as Window, e);
+        if (sender is not Window window)
+        {
+            return;
+        }
+
+        Button? button = FindButton(window, e.GetPosition(window));
         if (button is null || !button.IsEnabled)
         {
             return;
@@ -58,7 +68,14 @@ internal static class StylusInput
             return;
         }
 
-        PressedButtons[e.StylusDevice.Id] = button;
+        // 同一触点 Id 若还有上次没收到抬起的残留记录，先按取消处理，避免旧按键一直高亮
+        int id = e.StylusDevice.Id;
+        if (PressedButtons.Remove(id, out Button? stale))
+        {
+            SetPressed(stale, false);
+        }
+
+        PressedButtons[id] = button;
         SetPressed(button, true);
     }
 
@@ -83,6 +100,8 @@ internal static class StylusInput
         e.Handled = true;
         bool inside = IsOnButton(button, e);
         SetPressed(button, false);
+        // 先释放触点再触发 Click：处理器里可能弹出模态窗口（设置、消息框），别让触点卡在旧窗口上
+        e.StylusDevice.Capture(null);
 
         if (inside)
         {
@@ -111,22 +130,24 @@ internal static class StylusInput
 
     // ==== 辅助
 
-    /// <summary>按触点位置找到命中的按键：从命中元素沿可视树上溯，按键之间的空隙返回 null。</summary>
-    private static Button? FindButton(Window? window, StylusEventArgs e)
+    /// <summary>按触点位置找到命中的按键：从命中元素沿逻辑/可视树上溯，按键之间的空隙返回 null。</summary>
+    private static Button? FindButton(Window window, Point position)
     {
-        if (window is null)
-        {
-            return null;
-        }
-
-        DependencyObject? hit = window.InputHitTest(e.GetPosition(window)) as DependencyObject;
+        DependencyObject? hit = window.InputHitTest(position) as DependencyObject;
         while (hit is not null)
         {
             if (hit is Button button)
             {
                 return button;
             }
-            hit = VisualTreeHelper.GetParent(hit);
+
+            // 命中文字内容（菜单项的 Run、AccessText 等）时不是 Visual，不能交给 VisualTreeHelper
+            hit = hit switch
+            {
+                Visual or Visual3D => VisualTreeHelper.GetParent(hit),
+                FrameworkContentElement content => ContentOperations.GetParent(content) ?? content.Parent,
+                _ => null
+            };
         }
         return null;
     }
