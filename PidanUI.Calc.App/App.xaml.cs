@@ -20,6 +20,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         LogService.Info("应用退出。");
+        // 日志与历史都交给后台队列写盘，退出前等它写空，避免丢掉最后几条记录
+        FileWriteQueue.Flush(TimeSpan.FromSeconds(2));
         base.OnExit(e);
     }
 }
