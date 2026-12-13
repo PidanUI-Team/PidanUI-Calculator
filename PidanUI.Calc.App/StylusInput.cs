@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -24,7 +23,7 @@ internal static class StylusInput
     /// <summary>为窗口启用触摸/笔支持；窗口内所有按键共用同一套规则。</summary>
     public static void Enable(Window window)
     {
-        // 计算器用不到长按菜单、轻扫导航，全部关闭以免误操作
+        // 计算器用不到长按菜单、轻扫导航，全部关闭以免误操作（触控水波纹在 Win10/Win11可能关不掉）
         Stylus.SetIsPressAndHoldEnabled(window, false);
         Stylus.SetIsFlicksEnabled(window, false);
 
