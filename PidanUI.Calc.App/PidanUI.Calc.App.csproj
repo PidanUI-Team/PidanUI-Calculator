@@ -15,6 +15,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- LibraryImport 源生成器需要不安全代码块 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	<!--
 	<ApplicationIcon>Assets/calcicon.ico</ApplicationIcon>
 	-->
