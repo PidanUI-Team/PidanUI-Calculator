@@ -180,7 +180,28 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <ListBox x:Name="HistoryList" Grid.Row="0" Background="#FF2E2E3C" Foreground="White"
-                         BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                         BorderThickness="0" FontSize="13" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="6,2" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Style.Triggers>
+                                <!-- 日期分组标题：金色加粗、不可选中 -->
+                                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                    <Setter Property="Foreground" Value="#FFFFD066" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="IsHitTestVisible" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                     <CheckBox x:Name="ChkHistoryEnabled" Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0" />
                     <TextBlock Text="最多保存" Style="{StaticResource SettingsLabel}" Margin="0,0,6,0" />

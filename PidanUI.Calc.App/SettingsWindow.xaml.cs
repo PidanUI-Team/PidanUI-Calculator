@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using PidanUI.Calc.App.Services;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -114,22 +115,35 @@ public partial class SettingsWindow : Window
 
     // ==== 历史记录
 
+    /// <summary>
+    /// 从 Histories 存档读取全部历史并按天分组显示：日期作分组标题，下面列出当天各条记录。
+    /// 直接读文件而非内存，重启设置窗口后依然能看到往日历史。
+    /// </summary>
     private void RefreshHistory()
     {
         HistoryList.Items.Clear();
-        foreach (var entry in _engine.History)
+        var groups = HistoryStoreService.LoadAll();
+        foreach (var group in groups)
         {
-            HistoryList.Items.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
+            HistoryList.Items.Add(new HistoryViewItem { IsHeader = true, Text = group.Date });
+            foreach (var entry in group.Entries)
+            {
+                HistoryList.Items.Add(new HistoryViewItem
+                {
+                    Text = $"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}"
+                });
+            }
         }
-        if (_engine.History.Count == 0)
+        if (groups.Count == 0)
         {
-            HistoryList.Items.Add("（暂无历史记录）");
+            HistoryList.Items.Add(new HistoryViewItem { Text = "（暂无历史记录）" });
         }
     }
 
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
     {
         _engine.ClearHistory();
+        HistoryStoreService.ClearAll();
         RefreshHistory();
     }
 
@@ -173,4 +187,11 @@ public partial class SettingsWindow : Window
         DialogResult = false;
         Close();
     }
+}
+
+/// <summary>历史列表项：要么是日期分组标题，要么是一条历史明细。</summary>
+internal sealed class HistoryViewItem
+{
+    public bool IsHeader { get; init; }
+    public string Text { get; init; } = string.Empty;
 }
