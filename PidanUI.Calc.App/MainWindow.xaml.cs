@@ -248,7 +248,7 @@ public partial class MainWindow : Window
             "√" => ScientificFunction.SquareRoot,
             "x²" => ScientificFunction.Square,
             "n!" => ScientificFunction.Factorial,
-            _ => (ScientificFunction?)null
+            _ => null
         };
 
         if (fn.HasValue)
