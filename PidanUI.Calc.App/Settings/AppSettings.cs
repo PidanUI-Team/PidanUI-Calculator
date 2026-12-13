@@ -6,7 +6,7 @@ namespace PidanUI.Calc.App.Settings;
 /// 应用设置。所有字段都有可序列化的默认值，config.json 缺失或损坏时
 /// 由 SettingsService 回退到 new AppSettings() 并重写文件。
 /// </summary>
-public sealed class AppSettings
+internal sealed class AppSettings
 {
     // ==== 计算
     /// <summary>启动时保留的小数位，0..10。</summary>

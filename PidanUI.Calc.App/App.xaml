@@ -3,29 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- ==== 矢量画刷：配色取自原设计器贴图取样，运行时绘制圆角矩形；button2.png 等号贴图保持不变 ==== -->
-        <!-- 数字键常态：原 buttom.png 取样 #4B4B60，圆角按 80x40 画布等比换算 -->
-        <DrawingBrush x:Key="KeyBrush" Stretch="Fill" Viewbox="0,0,80,40" ViewboxUnits="Absolute">
-            <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="#FF4B4B60">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,80,40" RadiusX="12" RadiusY="12" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
+        <!-- ==== 按钮画刷：纯色矢量，圆角统一由按钮模板的 Border.CornerRadius=8 控制，不再用 DrawingBrush 几何绘制 ==== -->
+        <!-- 数字键常态：原 buttom.png 取样 #4B4B60 -->
+        <SolidColorBrush x:Key="KeyBrush" Color="#FF4B4B60" />
         <!-- 数字键按下态：原 buttom_d.png 取样 #81818F -->
-        <DrawingBrush x:Key="KeyPressedBrush" Stretch="Fill" Viewbox="0,0,80,40" ViewboxUnits="Absolute">
-            <DrawingBrush.Drawing>
-                <GeometryDrawing Brush="#FF81818F">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,80,40" RadiusX="12" RadiusY="12" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
-        <!-- 等号键：继续使用原 button2.png 贴图，不做矢量替换 -->
-        <ImageBrush x:Key="EqualsBrush" ImageSource="pack://application:,,,/Assets/button2.png" Stretch="Fill" />
+        <SolidColorBrush x:Key="KeyPressedBrush" Color="#FF81818F" />
+        <!-- 等号键：原 button2.png 黄色贴图取样，改为纯色矢量渲染 -->
+        <SolidColorBrush x:Key="EqualsBrush" Color="#FFD400" />
         <!-- 显示屏边框：原 inputbox.png 取样，外壳 #38384A + 内屏 #676794，边距与圆角按 384x72 画布等比换算 -->
         <DrawingBrush x:Key="DisplayFrameBrush" Stretch="Fill" Viewbox="0,0,384,72" ViewboxUnits="Absolute">
             <DrawingBrush.Drawing>
@@ -46,9 +30,8 @@
 
         <SolidColorBrush x:Key="ShellBrush" Color="#FF38384A" />
         <SolidColorBrush x:Key="SidebarBrush" Color="#FF36363E" />
-        <SolidColorBrush x:Key="DisplayBrush" Color="#FF676794" />
 
-        <!-- ==== 数字键：矢量圆角底，按下时切换为按下态矢量画刷 -->
+        <!-- ==== 数字键：纯色底 + 模板圆角 8，按下时切换为按下态画刷 ==== -->
         <Style x:Key="CalcKey" TargetType="Button">
             <Setter Property="FontFamily" Value="Impact" />
             <Setter Property="FontSize" Value="18" />
@@ -59,7 +42,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="Part_Background" Background="{TemplateBinding Background}" />
+                            <Border x:Name="Part_Background" Background="{TemplateBinding Background}" CornerRadius="8" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
@@ -78,7 +61,7 @@
             <Setter Property="FontSize" Value="14" />
         </Style>
 
-        <!-- ==== 等号键：黄色长条贴图 -->
+        <!-- ==== 等号键：黄色矢量底，圆角继承 CalcKey 模板的 8 -->
         <Style x:Key="EqualsKey" TargetType="Button" BasedOn="{StaticResource CalcKey}">
             <Setter Property="Background" Value="{StaticResource EqualsBrush}" />
         </Style>

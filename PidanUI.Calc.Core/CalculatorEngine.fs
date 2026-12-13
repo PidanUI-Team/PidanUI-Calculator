@@ -19,6 +19,13 @@ type CalculatorEngine() =
     let mutable decimalPlaces = 2
     let mutable errorMessage = ""
 
+    /// 数字输入位数上限：double 有效数字约 15~17 位，超过部分无意义，且逐位拼接会累积成 O(n²) 开销。
+    let maxInputLength = 15
+
+    /// IEEE 754 binary64 尾数 53 位：自 2^53 起 ULP≥2，相邻整数开始无法被准确表示。
+    /// 默认 F/N 格式在该阈值以上自动切科学计数法——此时完整展开既冗长又无精度意义。
+    let exactIntegerLimit = float (1L <<< 53) // 2^53 = 9007199254740992
+
     // ==== 显示配置 // 由设置窗口注入，默认保持原有行为
     let mutable useThousandsSeparator = false
     let mutable useScientificNotation = false
@@ -33,15 +40,23 @@ type CalculatorEngine() =
     let mutable historyEnabled = true
     let expressionTokens = ResizeArray<string>()
 
+    // 事件源：历史条目写入 / 计算错误发生时通知界面层（用于日志与存档）。引擎自身不依赖任何 IO。
+    let historyEntryAdded = Event<HistoryEntry>()
+    let errorRaised = Event<string>()
+
     // ==== 内部辅助
 
     /// 浮点残差（如 Math.Tan(π)≈-1.2e-16）会格式化成 "-0.00"，去掉负号归一为正零；
     /// 用格式化后的字符串判断而非数值阈值，只命中真正的零显示，不误伤 "-0.50" 等负值。
+    /// 科学计数法形如 "-0E-06"、"-0.00E-06"，按 E 拆分后对尾数做同样判断。
     let normalizeNegativeZero (text: string) =
-        if text.StartsWith("-0") && text.Substring(1).Trim('0', '.') = "" then
-            text.Substring(1)
-        else
-            text
+        let isNegativeZero (s: string) =
+            s.StartsWith("-") && s.Substring(1).Trim('0', '.') = ""
+        let mantissa, exponent =
+            match text.IndexOfAny([| 'E'; 'e' |]) with
+            | i when i >= 0 -> text.Substring(0, i), text.Substring(i)
+            | _ -> text, ""
+        if isNegativeZero mantissa then mantissa.Substring(1) + exponent else text
 
     /// 是否需要改用科学计数法：达到大数阈值，或按当前小数位显示会变成 0 的极小非零数。
     /// 小数端用 10^-小数位 作阈值，避免 1.23e-6 这类值被格式化成 0.00 而丢失信息。
@@ -64,6 +79,8 @@ type CalculatorEngine() =
                 else
                     match precisionStrategy with
                     | PrecisionStrategy.FullPrecision -> "R"
+                    // 默认 F/N 格式会把大数完整展开成数百字符；达到 double 精确整数上限时自动切科学计数
+                    | _ when Math.Abs value >= exactIntegerLimit -> "E" + string decimalPlaces
                     | _ when useThousandsSeparator -> "N" + string decimalPlaces
                     | _ -> "F" + string decimalPlaces
             normalizeNegativeZero (value.ToString(spec, invariant))
@@ -79,8 +96,12 @@ type CalculatorEngine() =
     /// 记录错误并把显示切换到错误态，下一次数字输入会自动重置。
     let fail (message: string) =
         errorMessage <- message
+        errorRaised.Trigger message
         display <- "Error"
         awaitingOperand <- true
+        // 错误态作废当前运算链：累加器与待定运算符一并复位，避免后续运算沿用旧值
+        accumulator <- 0.0
+        pendingOperator <- ArithmeticOperator.None
         expressionTokens.Clear()
 
     /// 二元运算：除数为 0 时返回错误，而不是产生 Infinity。
@@ -105,6 +126,16 @@ type CalculatorEngine() =
         | AngleUnit.Radian -> isOddMultiple (Math.PI / 2.0) Math.PI
         | _ -> false
 
+    /// 判定 cot 是否落在无定义点：sin=0 的角度，即角度制 k*180、弧度制 k*π。
+    let isCotangentUndefined (value: float) =
+        let isMultiple period =
+            let k = value / period
+            abs (k - Math.Round k) < 1e-9
+        match angleUnit with
+        | AngleUnit.Degree -> isMultiple 180.0
+        | AngleUnit.Radian -> isMultiple Math.PI
+        | _ -> false
+
     /// 运算符对应的显示符号。
     let operatorSymbol operator =
         match operator with
@@ -117,14 +148,16 @@ type CalculatorEngine() =
     /// 把表达式文本与结果写入历史，超过上限时丢弃最早一条。
     let recordHistory expression result =
         if historyEnabled && expression <> "" then
-            history.Add
+            let entry =
                 { Expression = expression
                   Result = result
                   Timestamp = DateTime.Now.ToString("HH:mm:ss", invariant) }
+            history.Add entry
+            historyEntryAdded.Trigger entry
             if history.Count > historyLimit then
                 history.RemoveAt(0)
 
-    /// 表达式 token 以空格相连，读起来形如 "12 + 8 = 20.00"。
+    /// 表达式 token 以空格相连，读起来形如 "12 + 8"（不含 "="，等号由界面展示层拼接）。
     let joinExpression () = String.Join(" ", expressionTokens)
 
     /// 结算后清空 token，并把结果作为新一轮的起始操作数。
@@ -168,6 +201,11 @@ type CalculatorEngine() =
 
     // ==== 对外只读状态
 
+    /// 供 C# 订阅：每当一条历史被记录时触发（用于日志/存档持久化）。
+    member _.HistoryEntryAdded = historyEntryAdded.Publish
+    /// 供 C# 订阅：每当进入错误态时触发，携带错误消息（用于日志）。
+    member _.ErrorRaised = errorRaised.Publish
+
     member _.Display = display
     member _.ErrorMessage = errorMessage
     member _.AngleUnit = angleUnit
@@ -184,12 +222,11 @@ type CalculatorEngine() =
     // ==== 配置接口 // 设置窗口注入
 
     member this.SetDecimalPlaces(value: int) =
+        // 配置注入不应改动计算/错误状态，错误态下保持 errorMessage 与 display="Error" 一致
         decimalPlaces <- max 0 (min 10 value)
-        errorMessage <- ""
 
     member this.SetAngleUnit(unit: AngleUnit) =
         angleUnit <- unit
-        errorMessage <- ""
 
     /// 一次性注入显示格式与精度策略（科学计数法阈值固定为 1e6）。
     member this.SetDisplayOptions(thousands: bool, scientific: bool, strategy: PrecisionStrategy) =
@@ -197,7 +234,6 @@ type CalculatorEngine() =
         useScientificNotation <- scientific
         scientificThreshold <- 1e6
         precisionStrategy <- strategy
-        errorMessage <- ""
 
     member this.SetHistoryLimit(value: int) =
         historyLimit <- max 1 (min 500 value)
@@ -220,14 +256,12 @@ type CalculatorEngine() =
             let text = string digit
             if display = "Error" then
                 expressionTokens.Clear()
-            appendDigit text
-            if display = "Error" || awaitingOperand then
-                display <- text
-            elif display = "0" then
-                display <- text
-            else
-                display <- display + text
-            awaitingOperand <- false
+            let isReset = display = "Error" || awaitingOperand || display = "0"
+            // 达到位数上限时忽略后续输入，避免超长串与 O(n²) 拼接开销
+            if isReset || display.Length < maxInputLength then
+                appendDigit text
+                display <- if isReset then text else display + text
+                awaitingOperand <- false
 
     member this.InputDecimalPoint() =
         errorMessage <- ""
@@ -244,6 +278,15 @@ type CalculatorEngine() =
 
     member this.SetOperator(operator: ArithmeticOperator) =
         errorMessage <- ""
+        // 错误态下按运算符：以 0 为起点重新开始。否则 "Error" 会被当作 0，
+        // token 链又以运算符开头，历史的表达式会变成 " + 5" 这种畸形串。
+        if display = "Error" then
+            display <- "0"
+            accumulator <- 0.0
+            pendingOperator <- ArithmeticOperator.None
+            awaitingOperand <- true
+            expressionTokens.Clear()
+            expressionTokens.Add "0"
         let current = parseDisplay ()
 
         // 连续按下运算符时先结算上一段，保证 a+b+c 能正确累计；token 链保留完整表达式。
@@ -258,14 +301,19 @@ type CalculatorEngine() =
 
         pendingOperator <- operator
         awaitingOperand <- true
-        expressionTokens.Add(operatorSymbol operator)
+        // 连续按运算符时替换末尾运算符，避免 "1 + + 2" 这类畸形表达式
+        if lastTokenIsOperator () then
+            expressionTokens.[expressionTokens.Count - 1] <- operatorSymbol operator
+        else
+            expressionTokens.Add(operatorSymbol operator)
 
     member this.Equals() =
         if pendingOperator <> ArithmeticOperator.None then
             let current = parseDisplay ()
             match applyBinary accumulator current pendingOperator with
             | Ok result ->
-                let expression = joinExpression () + " ="
+                // Expression 只保存纯表达式，"=" 由界面展示层统一拼接，避免重复。
+                let expression = joinExpression ()
                 display <- formatResult result
                 accumulator <- result
                 errorMessage <- ""
@@ -292,7 +340,10 @@ type CalculatorEngine() =
 
     member this.Backspace() =
         errorMessage <- ""
-        if display = "Error" || display.Length <= 1 then
+        // 科学计数法（1.00E+06）与千位分隔（1,234.00）是显示层格式，用户输入里不会出现；
+        // 逐字符删除只会留下 "1.00E" 这类无法解析的半成品，因此一律按结果态整段清除。
+        let isFormatted = display.IndexOfAny([| 'E'; 'e'; ',' |]) >= 0
+        if display = "Error" || display.Length <= 1 || isFormatted then
             display <- "0"
             awaitingOperand <- true
             expressionTokens.Clear()
@@ -310,7 +361,10 @@ type CalculatorEngine() =
             match angleUnit, fn with
             | AngleUnit.Degree, ScientificFunction.Sine
             | AngleUnit.Degree, ScientificFunction.Cosine
-            | AngleUnit.Degree, ScientificFunction.Tangent -> value * Math.PI / 180.0
+            | AngleUnit.Degree, ScientificFunction.Tangent
+            | AngleUnit.Degree, ScientificFunction.Cotangent
+            | AngleUnit.Degree, ScientificFunction.Cosecant
+            | AngleUnit.Degree, ScientificFunction.Secant -> value * Math.PI / 180.0
             | _ -> value
 
         let fnName =
@@ -318,6 +372,9 @@ type CalculatorEngine() =
             | ScientificFunction.Sine -> "sin"
             | ScientificFunction.Cosine -> "cos"
             | ScientificFunction.Tangent -> "tan"
+            | ScientificFunction.Cotangent -> "cot"
+            | ScientificFunction.Cosecant -> "csc"
+            | ScientificFunction.Secant -> "sec"
             | ScientificFunction.Absolute -> "abs"
             | ScientificFunction.Square -> "sqr"
             | ScientificFunction.SquareRoot -> "√"
@@ -332,6 +389,21 @@ type CalculatorEngine() =
                 fail "Tangent is undefined at this angle."
             else
                 display <- formatResult (Math.Tan trigValue)
+        | ScientificFunction.Cotangent ->
+            if isCotangentUndefined value then
+                fail "Cotangent is undefined at this angle."
+            else
+                display <- formatResult (Math.Cos trigValue / Math.Sin trigValue)
+        | ScientificFunction.Cosecant ->
+            if isCotangentUndefined value then
+                fail "Cosecant is undefined at this angle."
+            else
+                display <- formatResult (1.0 / Math.Sin trigValue)
+        | ScientificFunction.Secant ->
+            if isTangentUndefined value then
+                fail "Secant is undefined at this angle."
+            else
+                display <- formatResult (1.0 / Math.Cos trigValue)
         | ScientificFunction.Absolute -> display <- formatResult (Math.Abs value)
         | ScientificFunction.Square -> display <- formatResult (value * value)
         | ScientificFunction.SquareRoot ->
@@ -350,7 +422,7 @@ type CalculatorEngine() =
 
         // 科学函数作为单目运算写入历史；失败态（fail 已清空 token）不记录。
         if display <> "Error" then
-            recordHistory (fnName + "(" + string value + ") =") display
+            recordHistory (fnName + "(" + string value + ")") display
             restartExpressionWith display
         awaitingOperand <- true
 
@@ -359,4 +431,3 @@ type CalculatorEngine() =
             match angleUnit with
             | AngleUnit.Degree -> AngleUnit.Radian
             | _ -> AngleUnit.Degree
-        errorMessage <- ""

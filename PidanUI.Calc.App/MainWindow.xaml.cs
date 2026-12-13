@@ -1,8 +1,8 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Runtime.InteropServices;
+using PidanUI.Calc.App.Services;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -20,19 +20,13 @@ public partial class MainWindow : Window
     private AngleUnit _angleUnit = AngleUnit.Degree;
     private AppSettings _settings = new();
 
+    // ==== 编辑命令：菜单项与键盘快捷键共用同一执行入口（来自 System.Windows.Input）
+    public static readonly RoutedUICommand ClearCommand = new("清除", "ClearCommand", typeof(MainWindow));
+    public static readonly RoutedUICommand BackspaceCommand = new("退格", "BackspaceCommand", typeof(MainWindow));
+
     // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
     private const double InputDesignHeight = 370;
     private const double ScientificDesignHeight = 285;
-
-    // 窗口样式：ResizeMode=NoResize 默认会禁用最小化按钮，这里手动补回 WS_MINIMIZEBOX
-    private const int GwlStyle = -16;
-    private const int WsMinimizeBox = 0x00020000;
-
-    [DllImport("user32.dll")]
-    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
-
-    [DllImport("user32.dll")]
-    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
     private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
@@ -43,16 +37,28 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StylusInput.Enable(this);
+
+        // 引擎每记入一条历史，存档到 Histories；写入失败由服务内部静默处理。
+        // F# 事件以 IObservable 暴露，用 Subscribe 订阅（引擎与窗口同生命周期，无需退订）。
+        _engine.HistoryEntryAdded.Subscribe(new Observer<HistoryEntry>(entry =>
+        {
+            HistoryStoreService.Append(entry);
+            LogService.Info($"计算历史：{entry.Expression} = {entry.Result}");
+        }));
+        _engine.ErrorRaised.Subscribe(new Observer<string>(message => LogService.Warn($"计算错误：{message}")));
 
         // 启动时加载设置；若 config.json 损坏被自动重置，给出一次性提示。
-        _settings = SettingsService.Load(out var damaged);
+        _settings = SettingsService.Load(out bool damaged);
+        if (damaged)
+        {
+            LogService.Warn("config.json 损坏，已自动重置为默认设置。");
+        }
         ApplySettingsToEngine();
 
         SetMode(_settings.StartInInputMode);
         ApplyWindowBehavior(startup: true);
         SyncDisplay();
-        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
-        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
 
         if (damaged)
         {
@@ -93,6 +99,11 @@ public partial class MainWindow : Window
             WindowStartupLocation = WindowStartupLocation.Manual;
             Left = _settings.WindowLeft;
             Top = _settings.WindowTop;
+            // 上次所在的显示器可能已经断开，坐标落在所有屏幕之外时回退到居中，避免窗口"消失"
+            if (!IsOnAnyScreen(_settings.WindowLeft, _settings.WindowTop))
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
         }
         else if (_settings.StartCentered)
         {
@@ -105,8 +116,8 @@ public partial class MainWindow : Window
     private void OpenSettings_Click(object sender, RoutedEventArgs e)
     {
         // 传入独立副本：取消时丢弃副本，运行中的设置不受污染。
-        var draft = _settings.Clone();
-        var window = new SettingsWindow(_engine, draft)
+        AppSettings draft = _settings.Clone();
+        SettingsWindow window = new(_engine, draft)
         {
             Owner = this,
         };
@@ -116,16 +127,16 @@ public partial class MainWindow : Window
             // 保存：把副本提升为当前设置，并应用窗口行为（模式与引擎已在窗口内应用）。
             _settings = draft;
             ApplyWindowBehavior(startup: false);
+            LogService.Info("设置已保存。");
         }
         else
         {
             // 取消：引擎可能已被窗口临时改动，用原设置还原回去。
             ApplySettingsToEngine();
+            LogService.Info("设置已取消。");
         }
 
         SyncDisplay();
-        DecimalPlacesBox.Text = _engine.DecimalPlaces.ToString();
-        DecimalPlacesBox.IsEnabled = _settings.Precision == PrecisionStrategy.Rounded;
     }
 
     // ==== 窗口句柄初始化后启用最小化按钮（保留 NoResize 的不可缩放行为）
@@ -133,21 +144,21 @@ public partial class MainWindow : Window
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hwnd = new WindowInteropHelper(this).Handle;
-        SetWindowLong(hwnd, GwlStyle, GetWindowLong(hwnd, GwlStyle) | WsMinimizeBox);
+        nint hwnd = new WindowInteropHelper(this).Handle;
+        NativeMethods.EnableMinimizeButton(hwnd);
     }
 
     // ==== 菜单事件
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void ClearMenu_Click(object sender, RoutedEventArgs e)
+    private void ClearMenu_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         _engine.Clear();
         SyncDisplay();
     }
 
-    private void BackspaceMenu_Click(object sender, RoutedEventArgs e)
+    private void BackspaceMenu_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         _engine.Backspace();
         SyncDisplay();
@@ -161,7 +172,7 @@ public partial class MainWindow : Window
 
     private void DigitButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && char.TryParse(button.Content?.ToString(), out var digit))
+        if (sender is Button button && char.TryParse(button.Content?.ToString(), out char digit))
         {
             _engine.InputDigit(digit);
             SyncDisplay();
@@ -183,7 +194,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var op = button.Content?.ToString() switch
+        ArithmeticOperator op = button.Content?.ToString() switch
         {
             "+" => ArithmeticOperator.Add,
             "-" => ArithmeticOperator.Subtract,
@@ -225,16 +236,19 @@ public partial class MainWindow : Window
             return;
         }
 
-        var fn = button.Content?.ToString() switch
+        ScientificFunction? fn = button.Content?.ToString() switch
         {
             "sin" => ScientificFunction.Sine,
             "cos" => ScientificFunction.Cosine,
             "tan" => ScientificFunction.Tangent,
-            "绝对值" => ScientificFunction.Absolute,
+            "cot" => ScientificFunction.Cotangent,
+            "csc" => ScientificFunction.Cosecant,
+            "sec" => ScientificFunction.Secant,
+            "|x|" => ScientificFunction.Absolute,
             "√" => ScientificFunction.SquareRoot,
             "x²" => ScientificFunction.Square,
             "n!" => ScientificFunction.Factorial,
-            _ => (ScientificFunction?)null
+            _ => null
         };
 
         if (fn.HasValue)
@@ -265,42 +279,44 @@ public partial class MainWindow : Window
         DesignCanvas.Height = inputMode ? InputDesignHeight : ScientificDesignHeight;
         BtnInputvaluemode.Tag = inputMode ? InputActiveIcon : InputIdleIcon;
         BtnScientificcomputingmode.Tag = inputMode ? ScientificIdleIcon : ScientificActiveIcon;
+        // 「查看」菜单勾选当前面板，保证两项互斥
+        InputModeMenuItem.IsChecked = inputMode;
+        ScientificModeMenuItem.IsChecked = !inputMode;
+        LogService.Info($"切换到{(inputMode ? "输入值" : "科学计算")}模式。");
     }
 
     // ==== 键盘输入 // 让物理键盘与屏幕按键等价
 
+    // WPF 框架回调，e 由框架保证非 null（CA1062 不适用）。
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
 
-        var handled = true;
-        switch (e.Key)
+        Action? keyboardAction = e.Key switch
         {
-            case Key.D0 or Key.NumPad0: _engine.InputDigit('0'); break;
-            case Key.D1 or Key.NumPad1: _engine.InputDigit('1'); break;
-            case Key.D2 or Key.NumPad2: _engine.InputDigit('2'); break;
-            case Key.D3 or Key.NumPad3: _engine.InputDigit('3'); break;
-            case Key.D4 or Key.NumPad4: _engine.InputDigit('4'); break;
-            case Key.D5 or Key.NumPad5: _engine.InputDigit('5'); break;
-            case Key.D6 or Key.NumPad6: _engine.InputDigit('6'); break;
-            case Key.D7 or Key.NumPad7: _engine.InputDigit('7'); break;
-            case Key.D8 or Key.NumPad8: _engine.InputDigit('8'); break;
-            case Key.D9 or Key.NumPad9: _engine.InputDigit('9'); break;
-            case Key.OemPeriod or Key.Decimal: _engine.InputDecimalPoint(); break;
-            case Key.Add: _engine.SetOperator(ArithmeticOperator.Add); break;
-            case Key.Subtract: _engine.SetOperator(ArithmeticOperator.Subtract); break;
-            case Key.Multiply: _engine.SetOperator(ArithmeticOperator.Multiply); break;
-            case Key.Divide: _engine.SetOperator(ArithmeticOperator.Divide); break;
-            case Key.OemPlus: _engine.SetOperator(ArithmeticOperator.Add); break;
-            case Key.OemMinus: _engine.SetOperator(ArithmeticOperator.Subtract); break;
-            case Key.Enter: _engine.Equals(); break;
-            case Key.Back: _engine.Backspace(); break;
-            case Key.Escape or Key.Delete: _engine.Clear(); break;
-            default: handled = false; break;
-        }
+            Key.D0 or Key.NumPad0 => () => _engine.InputDigit('0'),
+            Key.D1 or Key.NumPad1 => () => _engine.InputDigit('1'),
+            Key.D2 or Key.NumPad2 => () => _engine.InputDigit('2'),
+            Key.D3 or Key.NumPad3 => () => _engine.InputDigit('3'),
+            Key.D4 or Key.NumPad4 => () => _engine.InputDigit('4'),
+            Key.D5 or Key.NumPad5 => () => _engine.InputDigit('5'),
+            Key.D6 or Key.NumPad6 => () => _engine.InputDigit('6'),
+            Key.D7 or Key.NumPad7 => () => _engine.InputDigit('7'),
+            Key.D8 or Key.NumPad8 => () => _engine.InputDigit('8'),
+            Key.D9 or Key.NumPad9 => () => _engine.InputDigit('9'),
+            Key.OemPeriod or Key.Decimal => _engine.InputDecimalPoint,
+            Key.Add or Key.OemPlus => () => _engine.SetOperator(ArithmeticOperator.Add),
+            Key.Subtract or Key.OemMinus => () => _engine.SetOperator(ArithmeticOperator.Subtract),
+            Key.Multiply => () => _engine.SetOperator(ArithmeticOperator.Multiply),
+            Key.Divide => () => _engine.SetOperator(ArithmeticOperator.Divide),
+            Key.Enter => _engine.Equals,
+            // 清除(Delete/Esc)与退格(Backspace)由窗口 InputBindings 走命令，不再在此直接绑定
+            _ => null
+        };
 
-        if (handled)
+        if (keyboardAction is not null)
         {
+            keyboardAction();
             SyncDisplay();
             e.Handled = true;
         }
@@ -325,8 +341,21 @@ public partial class MainWindow : Window
     {
         DisplayText.Text = _engine.Display;
         _angleUnit = _engine.AngleUnit;
-        var angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
-        btnSwitchDegreeRadian.Content = angleLabel;
-        btnAngleMode.Content = angleLabel;
+        string angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
+        // 标签没变就别重设 Content：每次赋值都会让内容呈现器失效重排
+        if (btnAngleMode.Content as string != angleLabel)
+        {
+            btnAngleMode.Content = angleLabel;
+        }
+    }
+
+    /// <summary>判断窗口左上角是否落在虚拟屏幕范围内（留 40px 余量，保证标题栏能被抓取）。</summary>
+    private static bool IsOnAnyScreen(double left, double top)
+    {
+        const double margin = 40;
+        return left >= SystemParameters.VirtualScreenLeft
+            && left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - margin
+            && top >= SystemParameters.VirtualScreenTop
+            && top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - margin;
     }
 }

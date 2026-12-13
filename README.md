@@ -1,10 +1,10 @@
 # PidanUI 计算器
 
-一款基于 **.NET 10 + F# + WPF** 的蛋仔风格桌面计算器，保留原版视觉设计，重写了全部计算逻辑与工程结构。
+一款基于 **.NET 10 + F# + WPF** 的蛋仔风格桌面计算器，保留原版视觉设计，重写了全部计算逻辑与工程结构。当前版本 **1.0.0.1**。
 
 - 计算核心：`PidanUI.Calc.Core`（F#，无界面依赖的状态机）
 - 界面层：`PidanUI.Calc.App`（C# / WPF）
-- 许可：AGPL v3（见 `LICENSE-CalcWindow`）
+- 许可：AGPL v3（见 `LICENSE`）
 - 仓库：`PidanUI-Team/PidanUI-Calculator`
 
 ## 项目背景
@@ -44,50 +44,84 @@
 
 ### 架构分层
 - `PidanUI.Calc.Core`（F#）实现纯计算状态机 `CalculatorEngine`，所有状态内聚在引擎实例中，对外只暴露 `Display` / `History` / `Snapshot` 与操作接口；界面层完全无计算逻辑，只负责按键映射与显示同步。
-- 枚举、快照、历史条目、精度策略均为编译期类型（`ArithmeticOperator`、`AngleUnit`、`ScientificFunction`、`PrecisionStrategy`、`HistoryEntry`），供 C# 直接绑定，杜绝字符串魔法值。
+- 枚举、快照、历史条目、精度策略均为编译期类型（`ArithmeticOperator`、`AngleUnit`、`ScientificFunction`、`PrecisionStrategy`、`HistoryEntry`、`CalculatorSnapshot`），供 C# 直接绑定，杜绝字符串魔法值。
+- 引擎通过 `HistoryEntryAdded` / `ErrorRaised` 两个 `IObservable` 事件向外通知历史落盘与错误日志，本身不依赖任何 IO。
 - 独立的 `PidanUI.Calc.App`（C# / WPF）项目，Solution 用 `.slnx` 管理，两个项目职责清晰。
 
 ### 计算正确性
-- 连续运算 / 混合运算正确累计，`a + b + c` 按左结合逐步结算，表达式 token 链完整保留。
-- 除数为 0 返回错误态而非 Infinity；tan 在角度制 `90° + k·180°`、弧度制 `π/2 + k·π` 直接判定无定义并显示 `Error`；负数开平方、0–170 之外的阶乘均给出明确错误。
-- 浮点残差归一化：`Math.Tan(π)` 等产生的 `-0.00` 自动修正为 `0.00`，用格式化后字符串判断，不误伤真实负值。
+- 连续运算 / 混合运算正确累计，`a + b + c` 按左结合逐步结算，表达式 token 链完整保留；连续按下运算符时替换末尾符号，不产生 `1 + + 2` 这类畸形表达式。
+- 除数为 0 返回错误态而非 Infinity；错误态下按运算符以 0 为起点复位，避免畸形表达式与旧累加值串扰。
+- tan 在角度制 `90° + k·180°`、弧度制 `π/2 + k·π`，cot / csc 在 `k·180°`（弧度 `k·π`），sec 在 `90° + k·180°`（弧度 `π/2 + k·π`）无定义点直接显示 `Error`；负数开平方、0–170 之外的阶乘均给出明确错误。
+- 浮点残差归一化：`Math.Tan(π)` 等产生的 `-0.00` 自动修正为 `0.00`，用格式化后字符串判断，不误伤真实负值；科学计数法按 `E` 拆分后对尾数做同样处理。
 - 非有限数（NaN / Infinity）统一显示为 `Error`，下一次数字输入自动复位，不会让界面崩溃。
+- 数字输入最长 15 位，超过后忽略新输入，避免无意义长串与逐位拼接的开销。
 
 ### 显示与精度
-- 小数位数 0–10 可配置；千位分隔符、科学计数法（|x| ≥ 1e6 或 < 1e-6 自动切换，优先级高于千位分隔）可选。
+- 小数位数 0–10 可配置；千位分隔符、科学计数法可选。开启科学计数法后，|x| ≥ 1e6 或按当前小数位显示会变成 0 的极小值自动改用科学计数，优先级高于千位分隔。
+- 无论是否开启该选项，|x| ≥ 2^53（double 精确整数上限）时都自动切科学计数，避免把大数完整展开成数百字符；`FullPrecision` 策略除外。
 - 两种精度策略：`Rounded` 四舍五入抹平 `0.1 + 0.2` 类尾差（默认），`FullPrecision` 输出真实浮点值便于排查精度问题。
+- 科学计数法（含千位分隔）属于显示层格式，退格遇到这类结果直接清回 `0`，不会留下 `1.00E` 这类无法解析的中间态。
+
+### 科学计算面板
+- 三行十二键：第一行 `sin / cos / tan / cot`，第二行 `csc / sec / √ / x²`，第三行 `C / DEG / |x| / n!`；`DEG` 键兼作角度 / 弧度切换，是面板上唯一的模式切换键。
+- 三角函数在角度模式下先转弧度再计算，与原版行为一致；cot / csc / sec 按各自的无定义点给出 `Error`。
+- 科学函数会作为单目运算写入历史（失败态不记录）。
 
 ### 历史记录
-- 按"时间 + 表达式 = 结果"记录，含时间戳；条数 1–500 可配置，可开关、可一键清空；关闭时同步清空已有数据，避免残留。
+- 按"时间 + 表达式 = 结果"记录，含时间戳；等号由界面展示层拼接，表达式本体不带等号；条数 1–500 可配置，可开关、可一键清空；关闭时同步清空已有数据，避免残留。
+- 每条历史同时以 JSON Lines 追加到 `Histories/yyyy-MM-dd.jsonl` 存档。设置窗口「历史记录」页读取存档、按天分组、可折叠展开，重启后仍可查看往日历史；列表使用虚拟化，条目多时不会一次性创建全部文本。
+
+### 运行日志与存档清理
+- `Logs/yyyy-MM-dd.log` 按天记录启动 / 退出、模式切换、设置变更、计算错误与每条历史；`Histories/yyyy-MM-dd.jsonl` 按天追加历史。两者都位于 exe 同目录，绿色部署不写注册表。
+- 写盘统一走 `FileWriteQueue` 的后台单线程队列：UI 线程只负责入队，退出前 `Flush` 等待写空，不丢尾部记录；清空历史前先 `Drain`，避免刚算完的记录在删除后又落盘。
+- `RetentionService` 启动时按文件最后写入时间删除超过两周（`AppConstants.RetentionDays = 14`）的日志与历史文件；单个文件删不掉会跳过，不影响其余文件。
 
 ### 设置与持久化
-- 设置窗口分「计算 / 显示 / 窗口 / 历史记录 / 快捷键」五页。编辑走独立副本（`Clone()`），点取消则丢弃副本并用原设置还原引擎，不污染运行中状态。
+- 设置窗口分「计算 / 显示 / 窗口 / 历史记录 / 快捷键」五页，左侧导航切换。计算页含小数位数、默认角度单位、启动面板、精度策略；完整精度策略下小数位数禁用。
+- 编辑走独立副本（`Clone()`），点取消则丢弃副本并用原设置还原引擎，不污染运行中状态。
 - `config.json` 放在 exe 同目录，便于绿色部署与查看；字段缺失、类型不匹配、越界或文件损坏时静默重置为默认值并回写，同时给一次性提示，保证"坏数据不会让应用起不来"。
-- 窗口行为：窗口置顶、启动居中、记住窗口位置（关闭时写回坐标，覆盖居中设置）。
+
+### 窗口与菜单
+- 窗口置顶、启动居中、记住窗口位置（关闭时写回坐标，覆盖居中设置）；若上次使用的显示器已断开、坐标落在所有屏幕之外，则回退居中，避免窗口"消失"。
+- `NoResize` 不可缩放，但通过 `NativeMethods` 的源生成 P/Invoke（`LibraryImport` + `nint` + 限定 System32 搜索路径）补回最小化按钮。
+- 菜单栏为浅色底黑字，与深色主界面形成对比；「查看」菜单的输入值 / 科学计算两项带对勾且互斥，反映当前面板状态。
+- 「编辑」菜单的清除 / 退格走 `RoutedUICommand`，菜单项与键盘快捷键共用同一执行入口；键盘区第四行的 `Set` 按钮是设置入口。
+- 应用名称、窗口标题、配置与目录名等常量集中在 `AppConstants`，XAML 通过 `x:Static` 引用。
 
 ### 界面与交互
-- 按键与显示屏改为 WPF 运行时矢量渲染（`DrawingBrush` / `GeometryDrawing` 圆角矩形），配色取样自原设计贴图；仅等号键保留原 `button2.png`。彻底摆脱"每次点击读磁盘 + 延迟 + 不释放"的资源问题，且天然高 DPI 友好。
+- 按键为 WPF 运行时纯色矢量渲染：数字键常态 `#4B4B60` / 按下 `#81818F`，等号键黄色 `#FFD400`，圆角统一由按钮模板 `Border.CornerRadius=8` 控制，不再使用原贴图；显示屏边框仍由 `DrawingBrush` / `GeometryDrawing` 绘制，内屏底色一次成型。彻底摆脱"每次点击读磁盘 + 延迟 + 不释放"的资源问题，且天然高 DPI 友好。
 - 侧栏模式图标作为嵌入资源经 Pack URI 引用，修复了图标不显示的问题；输入值 / 科学计算两种模式切换时同步调整画布高度与图标选中态。
-- 完整键盘支持：数字键与小键盘、`+ - * /`、`.`、`Enter`（等于）、`Backspace`（退格）、`Esc / Delete`（清除）；快捷键页内置说明，原设计未分配的科学函数键保持点击操作。
-- 菜单改为浅色底黑字，与深色主界面形成清晰对比；应用名称、窗口标题、配置文件名等常量集中在 `AppConstants`，XAML 通过 `x:Static` 引用。
+- 完整键盘支持：数字键与小键盘、`+ - * /`、`.`、`Enter`（等于）、`Backspace`（退格）、`Esc / Delete`（清除）；快捷键页内置说明，科学函数键保持点击操作。
+- 触摸与笔输入：在 Stylus 预览阶段接管按键，按触点 `Id` 独立记录，**多指可同时按住多个按钮**且各自显示按下态；抬起时触点仍在键上才触发 Click，滑出视为取消；同一按键被第二根手指按下会忽略。触摸不再产生提升出的幽灵鼠标与长按右键菜单，长按菜单 / 轻扫导航均已关闭；菜单与空白区域不拦截，系统控件行为不变。窗口失焦或触点被抢走时统一复位按下态。设置页滚动区域开启 `PanningMode=VerticalOnly`，可用手指拖动。
+
+### 工程规范
+- `.editorconfig` 统一代码风格与少量分析器配置；采用 .NET 10 推荐写法（`LibraryImport`、`InvariantCulture`、集合表达式等）从源头消除分析器建议，正常构建 0 警告 0 错误。
+- F# 核心按文件顺序编译，类型定义先于实现；C# 侧简单类型显式声明、长复杂类型保留 `var`。
 
 ## 项目结构
 
 ```
 PidanUI-Calc/
-├── LICENSE-CalcWindow          # AGPL v3 许可证
-├── PidanUI-Calc.slnx           # 解决方案（.slnx）
+├── LICENSE                        # AGPL v3 许可证
+├── README.md
+├── .editorconfig                  # 代码风格与分析器配置
+├── .gitignore
+├── PidanUI-Calc.slnx              # 解决方案（.slnx）
 ├──
-├── PidanUI.Calc.Core/      # F# 纯计算核心（net10.0）
-│   ├── CalculatorTypes.fs  # 枚举、快照、历史条目、精度策略
-│   └── CalculatorEngine.fs # 计算状态机
-└── PidanUI.Calc.App/       # C# / WPF 界面（net10.0-windows）
-    ├── App.xaml / App.xaml.cs
-    ├── AppConstants.cs
-    ├── MainWindow.xaml / MainWindow.xaml.cs
-    ├── SettingsWindow.xaml / SettingsWindow.xaml.cs
-    ├── Settings/           # AppSettings、SettingsService（config.json 持久化）
-    └── Assets/             # 侧栏图标与等号键贴图
+├── PidanUI.Calc.Core/             # F# 纯计算核心（net10.0）
+│   ├── CalculatorTypes.fs         # 枚举、快照、历史条目、精度策略
+│   └── CalculatorEngine.fs        # 计算状态机
+└── PidanUI.Calc.App/              # C# / WPF 界面（net10.0-windows）
+    ├── App.xaml / App.xaml.cs     # 全局画刷与按钮样式 / 启动清理与退出 flush
+    ├── AppConstants.cs            # 应用名、文件名、目录名、保留天数
+    ├── MainWindow.xaml / .cs      # 主界面、模式切换、键盘、设置与窗口行为
+    ├── SettingsWindow.xaml / .cs  # 五页设置界面与历史分组展示
+    ├── StylusInput.cs             # 触摸 / 笔输入与多指按下态管理
+    ├── NativeMethods.cs           # Win32 P/Invoke 封装
+    ├── AssemblyInfo.cs
+    ├── Settings/                  # AppSettings、SettingsService（config.json 持久化）
+    ├── Services/                  # 日志、历史存档、后台写盘队列、保留期清理、Observer 适配器
+    └── Assets/                    # 侧栏模式图标
 ```
 
 ## 构建与运行
@@ -99,11 +133,11 @@ PidanUI-Calc/
 dotnet build PidanUI-Calc.slnx
 
 # 运行界面
-dotnet run --project src/PidanUI.Calc.App/PidanUI.Calc.App.csproj
+dotnet run --project PidanUI.Calc.App/PidanUI.Calc.App.csproj
 ```
 
-首次启动会在 exe 同目录生成默认 `config.json`。构建产物（`bin/`、`obj/`）已被 `.gitignore` 排除。
+首次启动会在 exe 同目录生成默认 `config.json`，运行过程中生成 `Logs/` 与 `Histories/` 目录。构建产物（`bin/`、`obj/`）与运行生成的日志、历史均已被 `.gitignore` 排除。
 
 ## 许可
 
-本项目以 **GNU Affero General Public License v3.0** 发布，详见 `LICENSE-CalcWindow`。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。
+本项目以 **GNU Affero General Public License v3.0** 发布，详见 `LICENSE`。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。

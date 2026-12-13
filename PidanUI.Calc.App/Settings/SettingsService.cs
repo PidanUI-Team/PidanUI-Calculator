@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
 using PidanUI.Calc.App;
@@ -9,7 +10,7 @@ namespace PidanUI.Calc.App.Settings;
 /// 读取失败（文件损坏 / 字段类型不匹配 / 越界）时静默重置为默认并回写，
 /// 保证设置永远不会因一次坏数据导致应用无法启动。
 /// </summary>
-public static class SettingsService
+internal static class SettingsService
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -34,17 +35,14 @@ public static class SettingsService
         {
             if (!File.Exists(ConfigPath))
             {
-                var fresh = new AppSettings();
+                AppSettings fresh = new();
                 Save(fresh);
                 return fresh;
             }
 
-            var json = File.ReadAllText(ConfigPath);
-            var loaded = JsonSerializer.Deserialize<AppSettings>(json, Options);
-            if (loaded is null)
-            {
-                throw new JsonException("配置内容为空。");
-            }
+            string json = File.ReadAllText(ConfigPath);
+            AppSettings? loaded = JsonSerializer.Deserialize<AppSettings>(json, Options)
+                ?? throw new JsonException("配置内容为空。");
 
             // 范围钳制：防止手工编辑把值写到引擎无法接受的范围。
             loaded.DecimalPlaces = Math.Clamp(loaded.DecimalPlaces, 0, 10);
@@ -55,7 +53,7 @@ public static class SettingsService
         {
             // 损坏：重置并回写，让下一次启动直接读到健康文件。
             damaged = true;
-            var reset = new AppSettings();
+            AppSettings reset = new();
             Save(reset);
             return reset;
         }
@@ -66,7 +64,7 @@ public static class SettingsService
     {
         try
         {
-            var json = JsonSerializer.Serialize(settings, Options);
+            string json = JsonSerializer.Serialize(settings, Options);
             File.WriteAllText(ConfigPath, json);
         }
         catch

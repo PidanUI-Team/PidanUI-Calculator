@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+
+# ==== .NET 代码分析规则调整 ====
+# CA1707：程序集名 PidanUI_Calc 为既定产品命名，下划线有意为之。
+dotnet_diagnostic.CA1707.severity = none
+# CA1724：WPF 应用入口类 App 与项目根命名空间同名，由 x:Class 约定决定。
+dotnet_diagnostic.CA1724.severity = none
+
+# CA1515：WPF 的 App / MainWindow / SettingsWindow 由 XAML 生成代码（public partial）引用，
+# 类必须保持 public，无法按建议改为 internal。仅对这三个入口文件放宽。
+[App.xaml.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+[MainWindow.xaml.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+[SettingsWindow.xaml.cs]
+dotnet_diagnostic.CA1515.severity = none

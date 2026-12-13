@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using PidanUI.Calc.App.Services;
 using PidanUI.Calc.App.Settings;
 using PidanUI.Calc.Core;
 
@@ -15,23 +17,26 @@ public partial class SettingsWindow : Window
     private readonly AppSettings _settings;
 
     // 计算页选项与枚举/布尔值的映射
-    private static readonly string[] AngleItems = { "度 (°)", "弧度 (rad)" };
-    private static readonly string[] StartModeItems = { "输入值", "科学计算" };
-    private static readonly string[] PrecisionItems = { "四舍五入（推荐）", "完整精度" };
+    private static readonly string[] AngleItems = ["度 (°)", "弧度 (rad)"];
+    private static readonly string[] StartModeItems = ["输入值", "科学计算"];
+    private static readonly string[] PrecisionItems = ["四舍五入（推荐）", "完整精度"];
+    private static readonly int[] HistoryLimitOptions = [10, 20, 50, 100, 200, 500];
+    private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
 
     /// <summary>
     /// 构造时传入当前设置副本与引擎。设置副本由调用方 Load 后 Clone 传入，取消时不影响原对象。
     /// </summary>
-    public SettingsWindow(CalculatorEngine engine, AppSettings settings)
+    internal SettingsWindow(CalculatorEngine engine, AppSettings settings)
     {
         InitializeComponent();
+        StylusInput.Enable(this);
         _engine = engine;
         _settings = settings;
 
         InitializeCombos();
         LoadSettingsToControls();
         UpdateDecimalPlacesEnabled();
-        RefreshHistory();
+        // 历史页不在这里读盘：ShowPage(3) 切到历史页时才加载，打开设置窗口保持轻量
         ShowPage(0);
     }
 
@@ -39,16 +44,16 @@ public partial class SettingsWindow : Window
 
     private void InitializeCombos()
     {
-        for (var i = 0; i <= 10; i++)
+        for (int i = 0; i <= 10; i++)
         {
-            CboDecimalPlaces.Items.Add(i.ToString());
+            CboDecimalPlaces.Items.Add(i.ToString(invariant));
         }
-        foreach (var item in AngleItems) CboAngleUnit.Items.Add(item);
-        foreach (var item in StartModeItems) CboStartMode.Items.Add(item);
-        foreach (var item in PrecisionItems) CboPrecision.Items.Add(item);
-        foreach (var n in new[] { 10, 20, 50, 100, 200, 500 })
+        foreach (string item in AngleItems) CboAngleUnit.Items.Add(item);
+        foreach (string item in StartModeItems) CboStartMode.Items.Add(item);
+        foreach (string item in PrecisionItems) CboPrecision.Items.Add(item);
+        foreach (int n in HistoryLimitOptions)
         {
-            CboHistoryLimit.Items.Add(n.ToString());
+            CboHistoryLimit.Items.Add(n.ToString(invariant));
         }
     }
 
@@ -68,7 +73,7 @@ public partial class SettingsWindow : Window
         ChkRememberPosition.IsChecked = _settings.RememberPosition;
 
         ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
-        var limitIndex = Array.IndexOf(new[] { 10, 20, 50, 100, 200, 500 }, _settings.HistoryLimit);
+        int limitIndex = Array.IndexOf(HistoryLimitOptions, _settings.HistoryLimit);
         CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
     }
 
@@ -111,22 +116,33 @@ public partial class SettingsWindow : Window
 
     // ==== 历史记录
 
+    /// <summary>
+    /// 从 Histories 存档读取全部历史并按天分组显示：每天一个可折叠分组，展开后列出当天各条记录。
+    /// 直接读文件而非内存，重启设置窗口后依然能看到往日历史。
+    /// </summary>
     private void RefreshHistory()
     {
-        HistoryList.Items.Clear();
-        foreach (var entry in _engine.History)
+        // 类型名较长（IReadOnlyList<HistoryStoreService.DailyHistory>），保留 var
+        var groups = HistoryStoreService.LoadAll();
+        List<HistoryGroupItem> items = new(groups.Count);
+        foreach (var group in groups)
         {
-            HistoryList.Items.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
+            List<string> lines = new(group.Entries.Count);
+            foreach (var entry in group.Entries)
+            {
+                lines.Add($"{entry.Timestamp}  {entry.Expression}  =  {entry.Result}");
+            }
+            items.Add(new HistoryGroupItem { Date = group.Date, Lines = lines });
         }
-        if (_engine.History.Count == 0)
-        {
-            HistoryList.Items.Add("（暂无历史记录）");
-        }
+
+        HistoryList.ItemsSource = items;
+        HistoryEmptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ClearHistory_Click(object sender, RoutedEventArgs e)
     {
         _engine.ClearHistory();
+        HistoryStoreService.ClearAll();
         RefreshHistory();
     }
 
@@ -148,9 +164,8 @@ public partial class SettingsWindow : Window
         _settings.RememberPosition = ChkRememberPosition.IsChecked == true;
 
         _settings.HistoryEnabled = ChkHistoryEnabled.IsChecked == true;
-        var limits = new[] { 10, 20, 50, 100, 200, 500 };
         _settings.HistoryLimit = CboHistoryLimit.SelectedIndex >= 0
-            ? limits[CboHistoryLimit.SelectedIndex]
+            ? HistoryLimitOptions[CboHistoryLimit.SelectedIndex]
             : 50;
 
         // 应用回引擎并持久化
@@ -170,4 +185,11 @@ public partial class SettingsWindow : Window
         DialogResult = false;
         Close();
     }
+}
+
+/// <summary>历史记录的一个日期分组：可折叠标题为日期，展开内容为当天记录行。</summary>
+internal sealed class HistoryGroupItem
+{
+    public string Date { get; init; } = string.Empty;
+    public IReadOnlyList<string> Lines { get; init; } = [];
 }
