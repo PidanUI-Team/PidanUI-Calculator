@@ -8,6 +8,16 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource ShellBrush}">
+    <!-- 编辑命令：菜单项与键盘快捷键共用同一执行入口 -->
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static local:MainWindow.ClearCommand}" Executed="ClearMenu_Executed" />
+        <CommandBinding Command="{x:Static local:MainWindow.BackspaceCommand}" Executed="BackspaceMenu_Executed" />
+    </Window.CommandBindings>
+    <Window.InputBindings>
+        <KeyBinding Key="Delete" Command="{x:Static local:MainWindow.ClearCommand}" />
+        <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.ClearCommand}" />
+        <KeyBinding Key="Back" Command="{x:Static local:MainWindow.BackspaceCommand}" />
+    </Window.InputBindings>
     <!--
         设计画布宽 485，与 Calc.Designer.vb 的 ClientSize 一致。
         高度随模式变化（输入值 370 / 科学 285），由代码设置 DesignCanvas.Height；
@@ -23,8 +33,8 @@
                 <MenuItem Header="退出(_X)" Click="Exit_Click" />
             </MenuItem>
             <MenuItem Header="编辑(_E)" Foreground="Black">
-                <MenuItem Header="清除" Click="ClearMenu_Click" />
-                <MenuItem Header="退格" Click="BackspaceMenu_Click" />
+                <MenuItem Header="清除" Command="{x:Static local:MainWindow.ClearCommand}" InputGestureText="Del" />
+                <MenuItem Header="退格" Command="{x:Static local:MainWindow.BackspaceCommand}" InputGestureText="Backspace" />
             </MenuItem>
             <MenuItem Header="查看(_V)" Foreground="Black">
                 <MenuItem Header="输入值模式" Click="InputModeMenu_Click" />

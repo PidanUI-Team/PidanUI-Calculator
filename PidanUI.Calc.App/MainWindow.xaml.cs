@@ -20,6 +20,10 @@ public partial class MainWindow : Window
     private AngleUnit _angleUnit = AngleUnit.Degree;
     private AppSettings _settings = new();
 
+    // ==== 编辑命令：菜单项与键盘快捷键共用同一执行入口（来自 System.Windows.Input）
+    public static readonly RoutedUICommand ClearCommand = new("清除", "ClearCommand", typeof(MainWindow));
+    public static readonly RoutedUICommand BackspaceCommand = new("退格", "BackspaceCommand", typeof(MainWindow));
+
     // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
     private const double InputDesignHeight = 370;
     private const double ScientificDesignHeight = 285;
@@ -137,13 +141,13 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
-    private void ClearMenu_Click(object sender, RoutedEventArgs e)
+    private void ClearMenu_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         _engine.Clear();
         SyncDisplay();
     }
 
-    private void BackspaceMenu_Click(object sender, RoutedEventArgs e)
+    private void BackspaceMenu_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         _engine.Backspace();
         SyncDisplay();
@@ -293,8 +297,7 @@ public partial class MainWindow : Window
             case Key.OemPlus: _engine.SetOperator(ArithmeticOperator.Add); break;
             case Key.OemMinus: _engine.SetOperator(ArithmeticOperator.Subtract); break;
             case Key.Enter: _engine.Equals(); break;
-            case Key.Back: _engine.Backspace(); break;
-            case Key.Escape or Key.Delete: _engine.Clear(); break;
+            // 清除(Delete/Esc)与退格(Backspace)由窗口 InputBindings 走命令，不再在此直接绑定
             default: handled = false; break;
         }
 
