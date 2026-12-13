@@ -29,6 +29,7 @@ public partial class SettingsWindow : Window
     internal SettingsWindow(CalculatorEngine engine, AppSettings settings)
     {
         InitializeComponent();
+        StylusInput.Enable(this);
         _engine = engine;
         _settings = settings;
 

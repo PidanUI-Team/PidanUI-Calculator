@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StylusInput.Enable(this);
 
         // 引擎每记入一条历史，存档到 Histories；写入失败由服务内部静默处理。
         // F# 事件以 IObservable 暴露，用 Subscribe 订阅（引擎与窗口同生命周期，无需退订）。
