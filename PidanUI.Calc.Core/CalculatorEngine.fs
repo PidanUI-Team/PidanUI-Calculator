@@ -105,6 +105,16 @@ type CalculatorEngine() =
         | AngleUnit.Radian -> isOddMultiple (Math.PI / 2.0) Math.PI
         | _ -> false
 
+    /// 判定 cot 是否落在无定义点：sin=0 的角度，即角度制 k*180、弧度制 k*π。
+    let isCotangentUndefined (value: float) =
+        let isMultiple period =
+            let k = value / period
+            abs (k - Math.Round k) < 1e-9
+        match angleUnit with
+        | AngleUnit.Degree -> isMultiple 180.0
+        | AngleUnit.Radian -> isMultiple Math.PI
+        | _ -> false
+
     /// 运算符对应的显示符号。
     let operatorSymbol operator =
         match operator with
@@ -310,7 +320,8 @@ type CalculatorEngine() =
             match angleUnit, fn with
             | AngleUnit.Degree, ScientificFunction.Sine
             | AngleUnit.Degree, ScientificFunction.Cosine
-            | AngleUnit.Degree, ScientificFunction.Tangent -> value * Math.PI / 180.0
+            | AngleUnit.Degree, ScientificFunction.Tangent
+            | AngleUnit.Degree, ScientificFunction.Cotangent -> value * Math.PI / 180.0
             | _ -> value
 
         let fnName =
@@ -318,6 +329,7 @@ type CalculatorEngine() =
             | ScientificFunction.Sine -> "sin"
             | ScientificFunction.Cosine -> "cos"
             | ScientificFunction.Tangent -> "tan"
+            | ScientificFunction.Cotangent -> "cot"
             | ScientificFunction.Absolute -> "abs"
             | ScientificFunction.Square -> "sqr"
             | ScientificFunction.SquareRoot -> "√"
@@ -332,6 +344,11 @@ type CalculatorEngine() =
                 fail "Tangent is undefined at this angle."
             else
                 display <- formatResult (Math.Tan trigValue)
+        | ScientificFunction.Cotangent ->
+            if isCotangentUndefined value then
+                fail "Cotangent is undefined at this angle."
+            else
+                display <- formatResult (Math.Cos trigValue / Math.Sin trigValue)
         | ScientificFunction.Absolute -> display <- formatResult (Math.Abs value)
         | ScientificFunction.Square -> display <- formatResult (value * value)
         | ScientificFunction.SquareRoot ->

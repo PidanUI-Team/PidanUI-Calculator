@@ -24,6 +24,7 @@ type ScientificFunction =
     | Square = 4
     | SquareRoot = 5
     | Factorial = 6
+    | Cotangent = 7
 
 /// 一次运算后对外暴露的状态快照（F# record 编译为 C# 可读的类）。
 type CalculatorSnapshot =

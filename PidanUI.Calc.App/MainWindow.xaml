@@ -91,21 +91,21 @@
                 <Button x:Name="btnCos" Canvas.Left="120" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cos" Click="ScientificButton_Click" />
                 <!-- 正切：角度 90+k*180° / 弧度 π/2+k*π 无定义时引擎直接返回 Error -->
                 <Button x:Name="btnTan" Canvas.Left="216" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="tan" Click="ScientificButton_Click" />
-                <!-- 绝对值 -->
-                <Button x:Name="btnAbs" Canvas.Left="312" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKeyChinese}" Content="绝对值" Click="ScientificButton_Click" />
+                <!-- 余切 cot：角度模式下引擎先转为弧度再计算，sin=0 的角度返回 Error -->
+                <Button x:Name="btnCot" Canvas.Left="312" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Click="ScientificButton_Click" />
                 <!-- 第二行 relative y=78 -->
                 <!-- 平方根：负数返回 Error -->
                 <Button x:Name="btnSqrn" Canvas.Left="24" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
                 <!-- 平方 -->
                 <Button x:Name="btnSqr" Canvas.Left="120" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
+                <!-- 绝对值 |x| -->
+                <Button x:Name="btnAbs" Canvas.Left="216" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
                 <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
-                <Button x:Name="btnFactorial" Canvas.Left="216" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
-                <!-- 角度/弧度切换：与 btnAngleMode 状态同步，显示 DEG 或 RAD -->
-                <Button x:Name="btnSwitchDegreeRadian" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
+                <Button x:Name="btnFactorial" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
                 <!-- 第三行 relative y=133 -->
                 <!-- 清除：科学面板内的 C，与底行 btnClear 共用同一处理 -->
                 <Button x:Name="btnClear2" Canvas.Left="24" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
-                <!-- 角度/弧度切换（原设计此位为 Bksp，按要求改为切换键），与 btnSwitchDegreeRadian 状态同步 -->
+                <!-- 角度/弧度切换：全面板唯一的切换按钮（原设计此位为 Bksp） -->
                 <Button x:Name="btnAngleMode" Canvas.Left="120" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
                 <!-- Panel4 relative (216,133) 176x40 -->
                 <Border Canvas.Left="216" Canvas.Top="133" Width="176" Height="40" Background="{StaticResource EqualsBrush}" CornerRadius="8">

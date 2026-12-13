@@ -230,7 +230,8 @@ public partial class MainWindow : Window
             "sin" => ScientificFunction.Sine,
             "cos" => ScientificFunction.Cosine,
             "tan" => ScientificFunction.Tangent,
-            "绝对值" => ScientificFunction.Absolute,
+            "cot" => ScientificFunction.Cotangent,
+            "|x|" => ScientificFunction.Absolute,
             "√" => ScientificFunction.SquareRoot,
             "x²" => ScientificFunction.Square,
             "n!" => ScientificFunction.Factorial,
@@ -326,7 +327,6 @@ public partial class MainWindow : Window
         DisplayText.Text = _engine.Display;
         _angleUnit = _engine.AngleUnit;
         var angleLabel = _angleUnit == AngleUnit.Degree ? "DEG" : "RAD";
-        btnSwitchDegreeRadian.Content = angleLabel;
         btnAngleMode.Content = angleLabel;
     }
 }
