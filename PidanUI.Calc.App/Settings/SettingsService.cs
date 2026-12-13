@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
 using PidanUI.Calc.App;
@@ -9,7 +10,7 @@ namespace PidanUI.Calc.App.Settings;
 /// 读取失败（文件损坏 / 字段类型不匹配 / 越界）时静默重置为默认并回写，
 /// 保证设置永远不会因一次坏数据导致应用无法启动。
 /// </summary>
-public static class SettingsService
+internal static class SettingsService
 {
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -27,6 +28,7 @@ public static class SettingsService
     /// 读取设置。任何异常都视为损坏：回退默认并立即重写文件。
     /// 返回 out 参数 damaged 供界面提示"已自动修复"。
     /// </summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Any malformed config must fall back to defaults so the app always starts.")]
     public static AppSettings Load(out bool damaged)
     {
         damaged = false;
@@ -62,6 +64,7 @@ public static class SettingsService
     }
 
     /// <summary>把设置写入 config.json。写入失败（如只读目录）时忽略，不影响运行。</summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Write failures must not block the running app.")]
     public static void Save(AppSettings settings)
     {
         try

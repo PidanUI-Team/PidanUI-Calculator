@@ -8,6 +8,7 @@ namespace PidanUI.Calc.App;
 /// <summary>
 /// Win32 系统 API 封装：集中管理本项目的所有 P/Invoke 调用与相关常量，
 /// 使界面层无需直接触碰平台相关的系统接口。
+/// 各 P/Invoke 限定系统 DLL 只从 System32 搜索，避免 DLL 劫持（CA5392）。
 /// </summary>
 internal static partial class NativeMethods
 {
@@ -18,10 +19,12 @@ internal static partial class NativeMethods
     // 源生成 P/Invoke：编译时生成封送代码，避免运行时 DllImport 的反射式解析。
     // 仅传 nint/int，无需 StringMarshalling；SetLastError 供失败诊断。
     [LibraryImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     private static partial int GetWindowLong(nint hWnd, int nIndex);
 
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvStdcall)])]
     private static partial int SetWindowLong(nint hWnd, int nIndex, int dwNewLong);
 

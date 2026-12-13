@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -22,6 +23,7 @@ internal static class HistoryStoreService
         Path.Combine(AppContext.BaseDirectory, AppConstants.HistoriesFolderName);
 
     /// <summary>把一条历史追加到当天的存档文件。</summary>
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "History archival must never disrupt calculator operation.")]
     public static void Append(HistoryEntry entry)
     {
         try

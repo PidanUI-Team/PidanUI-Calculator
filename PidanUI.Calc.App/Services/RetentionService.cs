@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 
 namespace PidanUI.Calc.App.Services;
@@ -18,6 +19,7 @@ internal static class RetentionService
         return deleted;
     }
 
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "A locked/unreadable file must not abort cleanup of the remaining files.")]
     private static int CleanDirectory(string directory)
     {
         var deleted = 0;

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using PidanUI.Calc.App.Settings;
@@ -18,11 +19,13 @@ public partial class SettingsWindow : Window
     private static readonly string[] AngleItems = { "度 (°)", "弧度 (rad)" };
     private static readonly string[] StartModeItems = { "输入值", "科学计算" };
     private static readonly string[] PrecisionItems = { "四舍五入（推荐）", "完整精度" };
+    private static readonly int[] HistoryLimitOptions = { 10, 20, 50, 100, 200, 500 };
+    private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
 
     /// <summary>
     /// 构造时传入当前设置副本与引擎。设置副本由调用方 Load 后 Clone 传入，取消时不影响原对象。
     /// </summary>
-    public SettingsWindow(CalculatorEngine engine, AppSettings settings)
+    internal SettingsWindow(CalculatorEngine engine, AppSettings settings)
     {
         InitializeComponent();
         _engine = engine;
@@ -41,14 +44,14 @@ public partial class SettingsWindow : Window
     {
         for (var i = 0; i <= 10; i++)
         {
-            CboDecimalPlaces.Items.Add(i.ToString());
+            CboDecimalPlaces.Items.Add(i.ToString(invariant));
         }
         foreach (var item in AngleItems) CboAngleUnit.Items.Add(item);
         foreach (var item in StartModeItems) CboStartMode.Items.Add(item);
         foreach (var item in PrecisionItems) CboPrecision.Items.Add(item);
-        foreach (var n in new[] { 10, 20, 50, 100, 200, 500 })
+        foreach (var n in HistoryLimitOptions)
         {
-            CboHistoryLimit.Items.Add(n.ToString());
+            CboHistoryLimit.Items.Add(n.ToString(invariant));
         }
     }
 
@@ -68,7 +71,7 @@ public partial class SettingsWindow : Window
         ChkRememberPosition.IsChecked = _settings.RememberPosition;
 
         ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
-        var limitIndex = Array.IndexOf(new[] { 10, 20, 50, 100, 200, 500 }, _settings.HistoryLimit);
+        var limitIndex = Array.IndexOf(HistoryLimitOptions, _settings.HistoryLimit);
         CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
     }
 

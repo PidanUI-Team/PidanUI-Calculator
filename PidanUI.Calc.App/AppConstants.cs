@@ -4,7 +4,7 @@ namespace PidanUI.Calc.App;
 /// 应用程序级常量：名称、窗口标题、配置文件名等集中于此，避免散落在 XAML 与代码中。
 /// 需要改应用名时只改这一处，XAML 通过 x:Static 引用。
 /// </summary>
-public static class AppConstants
+internal static class AppConstants
 {
     /// <summary>应用名称，用于主窗口标题与系统提示框标题。</summary>
     public const string AppName = "PidanUI 计算器";

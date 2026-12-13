@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -278,6 +279,8 @@ public partial class MainWindow : Window
 
     // ==== 键盘输入 // 让物理键盘与屏幕按键等价
 
+    // WPF 框架回调，e 由框架保证非 null（CA1062 不适用）。
+    [SuppressMessage("Design", "CA1062:Validate arguments of public methods", Justification = "Framework callback; argument guaranteed non-null by WPF.")]
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);

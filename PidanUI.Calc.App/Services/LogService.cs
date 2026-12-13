@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -27,6 +28,7 @@ internal static class LogService
     /// <summary>写入一条 ERROR 日志。</summary>
     public static void Error(string message) => Write("ERROR", message);
 
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Logging must never disrupt calculator operation.")]
     private static void Write(string level, string message)
     {
         try
