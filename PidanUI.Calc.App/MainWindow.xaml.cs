@@ -273,6 +273,9 @@ public partial class MainWindow : Window
         DesignCanvas.Height = inputMode ? InputDesignHeight : ScientificDesignHeight;
         BtnInputvaluemode.Tag = inputMode ? InputActiveIcon : InputIdleIcon;
         BtnScientificcomputingmode.Tag = inputMode ? ScientificIdleIcon : ScientificActiveIcon;
+        // 「查看」菜单勾选当前面板，保证两项互斥
+        InputModeMenuItem.IsChecked = inputMode;
+        ScientificModeMenuItem.IsChecked = !inputMode;
         LogService.Info($"切换到{(inputMode ? "输入值" : "科学计算")}模式。");
     }
 

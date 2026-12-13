@@ -37,8 +37,8 @@
                 <MenuItem Header="退格" Command="{x:Static local:MainWindow.BackspaceCommand}" InputGestureText="Backspace" />
             </MenuItem>
             <MenuItem Header="查看(_V)" Foreground="Black">
-                <MenuItem Header="输入值模式" Click="InputModeMenu_Click" />
-                <MenuItem Header="科学计算模式" Click="ScientificModeMenu_Click" />
+                <MenuItem x:Name="InputModeMenuItem" Header="输入值模式" IsCheckable="True" Click="InputModeMenu_Click" />
+                <MenuItem x:Name="ScientificModeMenuItem" Header="科学计算模式" IsCheckable="True" Click="ScientificModeMenu_Click" />
             </MenuItem>
         </Menu>
 
