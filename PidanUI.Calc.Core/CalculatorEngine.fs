@@ -278,6 +278,15 @@ type CalculatorEngine() =
 
     member this.SetOperator(operator: ArithmeticOperator) =
         errorMessage <- ""
+        // 错误态下按运算符：以 0 为起点重新开始。否则 "Error" 会被当作 0，
+        // token 链又以运算符开头，历史的表达式会变成 " + 5" 这种畸形串。
+        if display = "Error" then
+            display <- "0"
+            accumulator <- 0.0
+            pendingOperator <- ArithmeticOperator.None
+            awaitingOperand <- true
+            expressionTokens.Clear()
+            expressionTokens.Add "0"
         let current = parseDisplay ()
 
         // 连续按下运算符时先结算上一段，保证 a+b+c 能正确累计；token 链保留完整表达式。
@@ -331,7 +340,10 @@ type CalculatorEngine() =
 
     member this.Backspace() =
         errorMessage <- ""
-        if display = "Error" || display.Length <= 1 then
+        // 科学计数法（1.00E+06）与千位分隔（1,234.00）是显示层格式，用户输入里不会出现；
+        // 逐字符删除只会留下 "1.00E" 这类无法解析的半成品，因此一律按结果态整段清除。
+        let isFormatted = display.IndexOfAny([| 'E'; 'e'; ',' |]) >= 0
+        if display = "Error" || display.Length <= 1 || isFormatted then
             display <- "0"
             awaitingOperand <- true
             expressionTokens.Clear()
