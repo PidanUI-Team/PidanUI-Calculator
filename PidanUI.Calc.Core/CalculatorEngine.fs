@@ -22,6 +22,10 @@ type CalculatorEngine() =
     /// 数字输入位数上限：double 有效数字约 15~17 位，超过部分无意义，且逐位拼接会累积成 O(n²) 开销。
     let maxInputLength = 15
 
+    /// IEEE 754 binary64 尾数 53 位：自 2^53 起 ULP≥2，相邻整数开始无法被准确表示。
+    /// 默认 F/N 格式在该阈值以上自动切科学计数法——此时完整展开既冗长又无精度意义。
+    let exactIntegerLimit = float (1L <<< 53) // 2^53 = 9007199254740992
+
     // ==== 显示配置 // 由设置窗口注入，默认保持原有行为
     let mutable useThousandsSeparator = false
     let mutable useScientificNotation = false
@@ -71,8 +75,8 @@ type CalculatorEngine() =
                 else
                     match precisionStrategy with
                     | PrecisionStrategy.FullPrecision -> "R"
-                    // 默认 F/N 格式会把大数完整展开成数百字符，超过阈值时自动切科学计数
-                    | _ when Math.Abs value >= 1e15 -> "E" + string decimalPlaces
+                    // 默认 F/N 格式会把大数完整展开成数百字符；达到 double 精确整数上限时自动切科学计数
+                    | _ when Math.Abs value >= exactIntegerLimit -> "E" + string decimalPlaces
                     | _ when useThousandsSeparator -> "N" + string decimalPlaces
                     | _ -> "F" + string decimalPlaces
             normalizeNegativeZero (value.ToString(spec, invariant))
