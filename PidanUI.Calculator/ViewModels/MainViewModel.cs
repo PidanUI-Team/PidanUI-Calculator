@@ -45,7 +45,6 @@ internal sealed class MainViewModel : ObservableObject
             HistoryStoreService.Append(entry);
             LogService.Info($"计算历史：{entry.Expression} = {entry.Result}");
         };
-        _engine.ErrorRaised += message => LogService.Warn($"计算错误：{message}");
 
         // ==== 按键命令 // 数字、小数点、运算符、等号
         DigitCommand = new RelayCommand<string>(digit =>
@@ -267,10 +266,19 @@ internal sealed class MainViewModel : ObservableObject
 
     // ==== 内部实现
 
-    /// <summary>执行一次引擎操作并把结果同步到显示。</summary>
+    /// <summary>执行一次引擎操作并把结果同步到显示。引擎算不出结果时抛
+    /// <see cref="CalculationException"/>，这里接住并落日志——显示区已经由引擎置成错误态。</summary>
     private void Run(Action action)
     {
-        action();
+        try
+        {
+            action();
+        }
+        catch (CalculationException ex)
+        {
+            LogService.Warn($"计算错误：{ex.Message}");
+        }
+
         SyncFromEngine();
     }
 

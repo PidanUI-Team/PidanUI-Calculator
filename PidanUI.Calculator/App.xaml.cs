@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
+using PidanUI.Calculator.Engine;
 using PidanUI.Calculator.Services;
 
 namespace PidanUI.Calculator;
@@ -54,6 +55,8 @@ public partial class App : Application
 
     /// <summary>
     /// 三个入口各管一类异常：界面线程（Dispatcher）、应用域（其它线程）、任务调度器（未 await 的 Task）。
+    /// 计算引擎用 <see cref="CalculationException"/> 表示"算不出结果"，属于正常业务流，
+    /// 三个入口都先把它摘出去，避免除零、域外输入这类可恢复的输入问题被当成程序崩溃。
     /// </summary>
     private void RegisterExceptionHooks()
     {
@@ -62,6 +65,13 @@ public partial class App : Application
             // 走到这里进程即将终止，能做的只有留档：日志 + 报告历史，供下次启动后排查
             if (args.ExceptionObject is Exception exception)
             {
+                if (IsCalculationError(exception))
+                {
+                    // 计算错误本应在命令层被接住；万一漏到这里，也不该留成崩溃档案
+                    LogService.Warn($"未被接住的计算错误：{CalculationMessage(exception)}");
+                    return;
+                }
+
                 LogService.Error("非界面线程未处理异常", exception);
                 ErrorReportService.Record("非界面线程", exception);
             }
@@ -70,6 +80,13 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += (_, args) =>
         {
             // async void 之外的漏网之鱼：记录后标记已观察，不让它升级成进程终止
+            if (IsCalculationError(args.Exception))
+            {
+                LogService.Warn($"未被接住的计算错误：{CalculationMessage(args.Exception)}");
+                args.SetObserved();
+                return;
+            }
+
             LogService.Error("未观察的任务异常", args.Exception);
             ErrorReportService.Record("任务", args.Exception.InnerException ?? args.Exception);
             args.SetObserved();
@@ -78,6 +95,26 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) => HandleDispatcherException(args);
     }
 
+    /// <summary>异常链里是否含计算引擎抛出的"算不出结果"。聚合异常按扁平化后的内部异常判断。</summary>
+    private static bool IsCalculationError(Exception exception) => exception switch
+    {
+        CalculationException => true,
+        AggregateException aggregate => aggregate.Flatten().InnerExceptions.Any(IsCalculationError),
+        _ => exception.InnerException is not null && IsCalculationError(exception.InnerException),
+    };
+
+    /// <summary>取出异常链里计算错误的原始文案，用于日志。</summary>
+    private static string CalculationMessage(Exception exception) => exception switch
+    {
+        CalculationException calculation => calculation.Message,
+        AggregateException aggregate
+            when aggregate.Flatten().InnerExceptions.FirstOrDefault(IsCalculationError) is { } inner
+            => CalculationMessage(inner),
+        _ when exception.InnerException is not null && IsCalculationError(exception.InnerException)
+            => CalculationMessage(exception.InnerException),
+        _ => exception.Message,
+    };
+
     /// <summary>
     /// 界面线程未处理异常：先留档，再按可否恢复分两路处理。
     /// 计算器没有跨按键的长事务，单次异常不至于留下半截状态，可以记录后继续跑；
@@ -85,6 +122,15 @@ public partial class App : Application
     /// </summary>
     private void HandleDispatcherException(DispatcherUnhandledExceptionEventArgs args)
     {
+        // 计算引擎的错误是给用户看的业务反馈，正常路径上由命令层接住；
+        // 万一漏到这里也不能进错误报告窗口——除零不算崩溃。
+        if (IsCalculationError(args.Exception))
+        {
+            args.Handled = true;
+            LogService.Warn($"未被接住的计算错误：{CalculationMessage(args.Exception)}");
+            return;
+        }
+
         LogService.Error("界面线程未处理异常", args.Exception);
         ErrorReportService.Record("界面线程", args.Exception);
 

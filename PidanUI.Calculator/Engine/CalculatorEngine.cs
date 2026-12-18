@@ -6,10 +6,15 @@ namespace PidanUI.Calculator.Engine;
 
 /// <summary>
 /// 无界面依赖的计算引擎。界面只负责把按键映射为方法调用并读取 <see cref="Display"/> / <see cref="History"/>。
+/// 算不出有效结果（除零、溢出、函数无定义…）时抛出 <see cref="CalculationException"/>，
+/// 由调用方决定怎么呈现；引擎在抛出前已把状态整理成错误态或初始态，可以继续接收下一次输入。
 /// </summary>
 public sealed class CalculatorEngine
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    /// <summary>非有限结果（溢出 / NaN）统一使用的错误消息。</summary>
+    private const string OutOfRangeMessage = "Result is out of range.";
 
     /// <summary>数字输入位数上限：double 有效数字约 15~17 位，超过部分无意义，且逐位拼接会累积成 O(n²) 开销。</summary>
     private const int MaxInputLength = 15;
@@ -36,7 +41,7 @@ public sealed class CalculatorEngine
     private double _repeatOperand;
 
     /// <summary>错误态标志。_display 只是它的呈现，"Error" 这个字符串不再承担状态语义：
-    /// 所有错误经由 Fail 进入、经由 LeaveErrorState / ResetToInitial 离开，
+    /// 所有错误经由 EnterError 抛出、经由 LeaveErrorState / ResetToInitial 离开，
     /// 因此 _hasError 与 _display == "Error" 始终一一对应。</summary>
     private bool _hasError;
 
@@ -61,9 +66,6 @@ public sealed class CalculatorEngine
 
     /// <summary>每当一条历史被记录时触发（用于日志 / 存档持久化）。</summary>
     public event Action<HistoryEntry>? HistoryEntryAdded;
-
-    /// <summary>每当进入错误态时触发，携带错误消息（用于日志）。</summary>
-    public event Action<string>? ErrorRaised;
 
     /// <summary>当前显示文本。</summary>
     public string Display => _display;
@@ -214,20 +216,22 @@ public sealed class CalculatorEngine
             string? error = ApplyBinary(_accumulator, CurrentValue(), _pendingOperator, out double result);
             if (error is null)
             {
-                _accumulator = result;
-                ShowResult(result);
-                // 溢出等非有限结果同样按"未输入操作数"处理，从干净的 0 重新开始
-                if (_hasError)
+                // 溢出等非有限结果同样按"未输入操作数"处理：复位成初始状态后把错误抛给调用方，
+                // 让下一次输入从干净的 0 重新开始。
+                if (!double.IsFinite(result))
                 {
                     ResetToInitial();
+                    throw new CalculationException(OutOfRangeMessage);
                 }
+
+                _accumulator = result;
+                ShowResult(result);
             }
             else
             {
-                // 结算中途失败：Fail 已作废运算链，这里复位成初始状态，
-                // 避免复位后仍往后追加运算符而写出 "+ 5" 这类没有前项的表达式。
-                Fail(error);
+                // 结算中途失败：先复位成初始状态，避免复位后仍往后追加运算符而写出 "+ 5" 这类没有前项的表达式。
                 ResetToInitial();
+                throw new CalculationException(error);
             }
         }
         else if (_pendingOperator == ArithmeticOperator.None)
@@ -295,23 +299,19 @@ public sealed class CalculatorEngine
                 string expression = JoinExpression();
                 _pendingOperator = ArithmeticOperator.None;
                 _awaitingOperand = true;
+                // 结果非有限（溢出）时这里会直接抛出，历史与运算链都不再改动
                 ShowResult(result);
-                if (!_hasError)
-                {
-                    _accumulator = result;
-                    RecordHistory(expression, _display);
-                    // 新起点用真实结果，而不是四舍五入后的显示文本，避免下一段运算接着丢精度
-                    RestartExpressionWith(ValueText(result));
-                    // 记下这一段运算，连按等号时重复它
-                    _repeatOperator = op;
-                    _repeatOperand = current;
-                }
+                _accumulator = result;
+                RecordHistory(expression, _display);
+                // 新起点用真实结果，而不是四舍五入后的显示文本，避免下一段运算接着丢精度
+                RestartExpressionWith(ValueText(result));
+                // 记下这一段运算，连按等号时重复它
+                _repeatOperator = op;
+                _repeatOperand = current;
             }
             else
             {
-                Fail(error);
-                _pendingOperator = ArithmeticOperator.None;
-                _awaitingOperand = true;
+                throw EnterError(error);
             }
         }
         else if (_repeatOperator != ArithmeticOperator.None)
@@ -328,30 +328,23 @@ public sealed class CalculatorEngine
             {
                 _awaitingOperand = true;
                 ShowResult(result);
-                if (!_hasError)
-                {
-                    _accumulator = result;
-                    RecordHistory(expression, _display);
-                    RestartExpressionWith(ValueText(result));
-                }
+                _accumulator = result;
+                RecordHistory(expression, _display);
+                RestartExpressionWith(ValueText(result));
             }
             else
             {
-                Fail(error);
-                _awaitingOperand = true;
+                throw EnterError(error);
             }
         }
         else
         {
             // 无运算符时按等号也要套用当前显示格式，让千位 / 科学计数对直接输入的数字生效。
-            // 显示串反解析后可能超出 double 范围（如 1.80E+308），此时 ShowResult 会转入错误态。
+            // 显示串反解析后可能超出 double 范围（如 1.80E+308），此时 ShowResult 会抛出 CalculationException。
             double value = CurrentValue();
             ShowResult(value);
-            if (!_hasError)
-            {
-                RestartExpressionWith(ValueText(value));
-                _awaitingOperand = true;
-            }
+            RestartExpressionWith(ValueText(value));
+            _awaitingOperand = true;
         }
     }
 
@@ -454,7 +447,7 @@ public sealed class CalculatorEngine
             case ScientificFunction.Tangent:
                 if (IsTangentUndefined(value))
                 {
-                    Fail("Tangent is undefined at this angle.");
+                    throw EnterError("Tangent is undefined at this angle.");
                 }
                 else
                 {
@@ -465,7 +458,7 @@ public sealed class CalculatorEngine
             case ScientificFunction.Cotangent:
                 if (IsCotangentUndefined(value))
                 {
-                    Fail("Cotangent is undefined at this angle.");
+                    throw EnterError("Cotangent is undefined at this angle.");
                 }
                 else
                 {
@@ -476,7 +469,7 @@ public sealed class CalculatorEngine
             case ScientificFunction.Cosecant:
                 if (IsCotangentUndefined(value))
                 {
-                    Fail("Cosecant is undefined at this angle.");
+                    throw EnterError("Cosecant is undefined at this angle.");
                 }
                 else
                 {
@@ -487,7 +480,7 @@ public sealed class CalculatorEngine
             case ScientificFunction.Secant:
                 if (IsTangentUndefined(value))
                 {
-                    Fail("Secant is undefined at this angle.");
+                    throw EnterError("Secant is undefined at this angle.");
                 }
                 else
                 {
@@ -504,7 +497,7 @@ public sealed class CalculatorEngine
             case ScientificFunction.SquareRoot:
                 if (value < 0.0)
                 {
-                    Fail("Square root requires a non-negative number.");
+                    throw EnterError("Square root requires a non-negative number.");
                 }
                 else
                 {
@@ -516,7 +509,7 @@ public sealed class CalculatorEngine
                 bool isInteger = value == Math.Floor(value);
                 if (value < 0.0 || value > 170.0 || !isInteger)
                 {
-                    Fail("Factorial requires an integer between 0 and 170.");
+                    throw EnterError("Factorial requires an integer between 0 and 170.");
                 }
                 else
                 {
@@ -535,28 +528,26 @@ public sealed class CalculatorEngine
                 break;
         }
 
-        // 科学函数作为单目运算写入历史；错误态（Fail 已复位运算链）不记录，也不改动链。
-        if (!_hasError)
+        // 科学函数作为单目运算写入历史。函数无定义时上面已经抛出异常，
+        // 走到这里说明结果是有效的，可以安全地改运算链并记录。
+        string operandText = functionName + "(" + operandValueText + ")";
+        if (_pendingOperator == ArithmeticOperator.None)
         {
-            string operandText = functionName + "(" + operandValueText + ")";
-            if (_pendingOperator == ArithmeticOperator.None)
-            {
-                // 没有待执行运算：函数结果就是本轮起点，token 链以它重新开始。
-                RestartExpressionWith(ValueText(CurrentValue()));
-            }
-            else if (_expressionTokens.Count == 0 || LastTokenIsOperator())
-            {
-                // 正在等待右操作数：函数结果即该操作数，接在运算符后面，累加器与运算符保持不变。
-                _expressionTokens.Add(operandText);
-            }
-            else
-            {
-                // 右操作数已存在（连续施用两次科学函数）：用新结果替换它，不改变运算链结构。
-                _expressionTokens[^1] = operandText;
-            }
-
-            RecordHistory(operandText, _display);
+            // 没有待执行运算：函数结果就是本轮起点，token 链以它重新开始。
+            RestartExpressionWith(ValueText(CurrentValue()));
         }
+        else if (_expressionTokens.Count == 0 || LastTokenIsOperator())
+        {
+            // 正在等待右操作数：函数结果即该操作数，接在运算符后面，累加器与运算符保持不变。
+            _expressionTokens.Add(operandText);
+        }
+        else
+        {
+            // 右操作数已存在（连续施用两次科学函数）：用新结果替换它，不改变运算链结构。
+            _expressionTokens[^1] = operandText;
+        }
+
+        RecordHistory(operandText, _display);
 
         _awaitingOperand = true;
     }
@@ -690,13 +681,13 @@ public sealed class CalculatorEngine
         }
     }
 
-    /// <summary>进入错误态：显示 Error、记录原因、作废当前运算链。
-    /// 之后的数字 / 小数点 / 运算符都会把错误态当作"尚未输入操作数"重新开始。</summary>
-    private void Fail(string message)
+    /// <summary>进入错误态并返回待抛出的异常：显示 Error、记录原因、作废当前运算链。
+    /// 之后的数字 / 小数点 / 运算符都会把错误态当作"尚未输入操作数"重新开始。
+    /// 错误以异常形式交给调用方，引擎自身不吞掉它、也不再广播事件。</summary>
+    private CalculationException EnterError(string message)
     {
         _hasError = true;
         _errorMessage = message;
-        ErrorRaised?.Invoke(message);
         _display = "Error";
         _awaitingOperand = true;
         ClearDisplayValue();
@@ -705,6 +696,7 @@ public sealed class CalculatorEngine
         _pendingOperator = ArithmeticOperator.None;
         ClearRepeat();
         _expressionTokens.Clear();
+        return new CalculationException(message);
     }
 
     /// <summary>清除错误标记与原因，不改动显示。数字 / 小数点这类"用新输入顶掉错误"的操作走这里。</summary>
@@ -728,14 +720,14 @@ public sealed class CalculatorEngine
         _expressionTokens.Clear();
     }
 
-    /// <summary>写入一次计算结果。非有限数（溢出、NaN）统一转入错误态，
+    /// <summary>写入一次计算结果。非有限数（溢出、NaN）统一转成错误态并抛出，
     /// 而不是只把显示改成 "Error" 却留着正常运算状态，还往历史里写一条 "= Error"。</summary>
+    /// <exception cref="CalculationException">结果非有限时抛出。</exception>
     private void ShowResult(double value)
     {
-        if (double.IsNaN(value) || double.IsInfinity(value))
+        if (!double.IsFinite(value))
         {
-            Fail("Result is out of range.");
-            return;
+            throw EnterError(OutOfRangeMessage);
         }
 
         _display = FormatResult(value);
