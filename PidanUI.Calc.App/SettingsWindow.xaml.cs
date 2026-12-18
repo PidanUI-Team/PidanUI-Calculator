@@ -20,8 +20,11 @@ public partial class SettingsWindow : Window
     private static readonly string[] AngleItems = ["度 (°)", "弧度 (rad)"];
     private static readonly string[] StartModeItems = ["输入值", "科学计算"];
     private static readonly string[] PrecisionItems = ["四舍五入（推荐）", "完整精度"];
-    private static readonly int[] HistoryLimitOptions = [10, 20, 50, 100, 200, 500];
     private static readonly CultureInfo invariant = CultureInfo.InvariantCulture;
+
+    /// <summary>历史条数允许范围，与引擎 SetHistoryLimit 的钳制区间一致。</summary>
+    private const int MinHistoryLimit = 1;
+    private const int MaxHistoryLimit = 500;
 
     /// <summary>
     /// 构造时传入当前设置副本与引擎。设置副本由调用方 Load 后 Clone 传入，取消时不影响原对象。
@@ -51,10 +54,6 @@ public partial class SettingsWindow : Window
         foreach (string item in AngleItems) CboAngleUnit.Items.Add(item);
         foreach (string item in StartModeItems) CboStartMode.Items.Add(item);
         foreach (string item in PrecisionItems) CboPrecision.Items.Add(item);
-        foreach (int n in HistoryLimitOptions)
-        {
-            CboHistoryLimit.Items.Add(n.ToString(invariant));
-        }
     }
 
     /// <summary>把设置值加载到各个控件。</summary>
@@ -73,8 +72,7 @@ public partial class SettingsWindow : Window
         ChkRememberPosition.IsChecked = _settings.RememberPosition;
 
         ChkHistoryEnabled.IsChecked = _settings.HistoryEnabled;
-        int limitIndex = Array.IndexOf(HistoryLimitOptions, _settings.HistoryLimit);
-        CboHistoryLimit.SelectedIndex = limitIndex >= 0 ? limitIndex : 2;
+        TxtHistoryLimit.Text = _settings.HistoryLimit.ToString(invariant);
     }
 
     // ==== 精度与小位数联动
@@ -178,10 +176,50 @@ public partial class SettingsWindow : Window
         }
     }
 
+    /// <summary>历史条数输入框只接受数字（范围在保存时钳制）。</summary>
+    private void TxtHistoryLimit_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
+    {
+        foreach (char c in e.Text)
+        {
+            if (c < '0' || c > '9')
+            {
+                e.Handled = true;
+                return;
+            }
+        }
+    }
+
     // ==== 保存 / 取消
 
-    private void Save_Click(object sender, RoutedEventArgs e)
+    private async void Save_Click(object sender, RoutedEventArgs e)
     {
+        // 历史条数：输入框里不是数字就保留原值，并把规范化后的数字写回输入框
+        int historyLimit = _settings.HistoryLimit;
+        if (int.TryParse(TxtHistoryLimit.Text.Trim(), NumberStyles.Integer, invariant, out int parsed))
+        {
+            historyLimit = Math.Clamp(parsed, MinHistoryLimit, MaxHistoryLimit);
+        }
+        TxtHistoryLimit.Text = historyLimit.ToString(invariant);
+
+        // 关闭"记录历史"意味着内存与磁盘都不再保留：这次要一并删掉存档。
+        // 删除不可撤销，先确认；用户不同意就把开关改回开启，其余设置照常保存。
+        bool purgingHistory = _settings.HistoryEnabled && ChkHistoryEnabled.IsChecked != true;
+        if (purgingHistory && HistoryStoreService.HasArchives())
+        {
+            MessageBoxResult answer = MessageBox.Show(
+                this,
+                "关闭“记录历史”会同时删除已保存的历史存档（包括往日记录），此操作无法撤销。\n确定要关闭吗？",
+                AppConstants.AppName,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                ChkHistoryEnabled.IsChecked = true;
+                purgingHistory = false;
+            }
+        }
+
         // 把控件值写回设置副本
         _settings.DecimalPlaces = CboDecimalPlaces.SelectedIndex;
         _settings.AngleUnit = CboAngleUnit.SelectedIndex == 1 ? AngleUnit.Radian : AngleUnit.Degree;
@@ -196,9 +234,7 @@ public partial class SettingsWindow : Window
         _settings.RememberPosition = ChkRememberPosition.IsChecked == true;
 
         _settings.HistoryEnabled = ChkHistoryEnabled.IsChecked == true;
-        _settings.HistoryLimit = CboHistoryLimit.SelectedIndex >= 0
-            ? HistoryLimitOptions[CboHistoryLimit.SelectedIndex]
-            : 50;
+        _settings.HistoryLimit = historyLimit;
 
         // 应用回引擎并持久化
         _engine.SetDecimalPlaces(_settings.DecimalPlaces);
@@ -207,6 +243,33 @@ public partial class SettingsWindow : Window
         _engine.SetHistoryLimit(_settings.HistoryLimit);
         _engine.SetHistoryEnabled(_settings.HistoryEnabled);
         SettingsService.Save(_settings);
+
+        if (purgingHistory)
+        {
+            // 排空写队列与删文件都是 IO：丢给线程池，别让保存按钮卡住半秒
+            if (sender is System.Windows.Controls.Button saveButton)
+            {
+                saveButton.IsEnabled = false;
+            }
+            try
+            {
+                await Task.Run(HistoryStoreService.ClearAll);
+                RefreshHistory();
+                LogService.Info("已关闭记录历史，并清空历史存档。");
+            }
+            catch (Exception ex)
+            {
+                // async void 没有调用方接异常，必须自己兜底
+                LogService.Warn($"关闭记录历史时删除存档失败：{ex.Message}");
+            }
+            finally
+            {
+                if (sender is System.Windows.Controls.Button restoreButton)
+                {
+                    restoreButton.IsEnabled = true;
+                }
+            }
+        }
 
         DialogResult = true;
         Close();

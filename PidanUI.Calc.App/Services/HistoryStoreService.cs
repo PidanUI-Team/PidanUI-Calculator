@@ -99,6 +99,21 @@ internal static class HistoryStoreService
         return groups;
     }
 
+    /// <summary>存档目录里是否还有历史文件（关闭"记录历史"前判断要不要提示会一并删除）。</summary>
+    public static bool HasArchives()
+    {
+        try
+        {
+            return Directory.Exists(HistoryDirectory)
+                && Directory.GetFiles(HistoryDirectory, "*.jsonl").Length > 0;
+        }
+        catch
+        {
+            // 目录读不了就当作没有，不因为一次探测失败挡住设置保存
+            return false;
+        }
+    }
+
     /// <summary>删除所有历史存档文件（供"清空历史"使用）。</summary>
     public static void ClearAll()
     {

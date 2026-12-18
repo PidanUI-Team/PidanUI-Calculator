@@ -31,6 +31,17 @@
             <Setter Property="Height" Value="28" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <!-- 数字输入框：与下拉框同样的高度与底色，用于"历史最多保存条数"这类没有固定档位的值 -->
+        <Style x:Key="SettingsInput" TargetType="TextBox">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="#FF4B4B60" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Height" Value="42" />
             <Setter Property="Margin" Value="0,0,0,6" />
@@ -272,7 +283,10 @@
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                     <CheckBox x:Name="ChkHistoryEnabled" Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0" />
                     <TextBlock Text="最多保存" Style="{StaticResource SettingsLabel}" Margin="0,0,6,0" />
-                    <ComboBox x:Name="CboHistoryLimit" Width="70" Height="28" VerticalAlignment="Center" />
+                    <TextBox x:Name="TxtHistoryLimit" Style="{StaticResource SettingsInput}" Width="70"
+                             MaxLength="3" ToolTip="1 - 500 条"
+                             PreviewTextInput="TxtHistoryLimit_PreviewTextInput" />
+                    <TextBlock Text="条" Style="{StaticResource SettingsLabel}" Margin="6,0,12,0" />
                     <Button x:Name="BtnClearHistory" Content="清空历史" Style="{StaticResource ActionButton}" Click="ClearHistory_Click" />
                 </StackPanel>
             </Grid>
