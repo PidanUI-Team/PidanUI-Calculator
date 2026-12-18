@@ -20,9 +20,9 @@
     </Window.InputBindings>
     <!--
         设计画布宽 485，与 Calc.Designer.vb 的 ClientSize 一致。
-        高度随模式变化（输入值 370 / 科学 285），由代码设置 DesignCanvas.Height；
+        高度随模式变化（输入值 370 / 科学 310），由代码设置 DesignCanvas.Height 与底行的 Canvas.Top；
         Window 用 SizeToContent=Height 自适应，Viewbox 等比缩放只受宽度约束，控件大小不变。
-        所有控件坐标逐字取自设计器。
+        两套键盘共用同一套网格（行距 55、键高 40、键宽 80），科学三行与数字键盘前三行对齐。
     -->
     <DockPanel>
         <!-- ==== 菜单栏：设置入口。用系统默认浅色菜单底 + 黑字，与深色主界面形成对比但文字清晰可读 -->
@@ -92,45 +92,54 @@
                 <Button x:Name="btnDivide" Canvas.Left="312" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="÷" Click="OperatorButton_Click" />
             </Canvas>
 
-            <!-- ==== 科学计算面板 Panel3 (0,85) 420x200；内部坐标为面板相对值 -->
-            <Canvas x:Name="ScientificPanel" Canvas.Left="0" Canvas.Top="85" Width="420" Height="200"
-                    Visibility="Collapsed" Background="{StaticResource ShellBrush}">
-                <!-- 第一行 relative y=19 -->
+            <!--
+                ==== 科学计算面板
+                面板本身只是容器（无背景、不挡显示区），按键坐标与数字键盘共用同一套网格：
+                行距 55、键高 40，三行分别落在 y = 90 / 145 / 200，与输入值模式的数字键逐行对齐。
+            -->
+            <Canvas x:Name="ScientificPanel" Canvas.Left="0" Canvas.Top="0" Width="420" Height="370"
+                    Visibility="Collapsed">
+                <!-- 第一行 y=90（对齐数字键第一行） -->
                 <!-- 正弦：角度模式下引擎先转为弧度再计算 -->
-                <Button x:Name="btnSin" Canvas.Left="24" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sin" Click="ScientificButton_Click" />
+                <Button x:Name="btnSin" Canvas.Left="24" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sin" Click="ScientificButton_Click" />
                 <!-- 余弦：角度模式下引擎先转为弧度再计算 -->
-                <Button x:Name="btnCos" Canvas.Left="120" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cos" Click="ScientificButton_Click" />
+                <Button x:Name="btnCos" Canvas.Left="120" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cos" Click="ScientificButton_Click" />
                 <!-- 正切：角度 90+k*180° / 弧度 π/2+k*π 无定义时引擎直接返回 Error -->
-                <Button x:Name="btnTan" Canvas.Left="216" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="tan" Click="ScientificButton_Click" />
+                <Button x:Name="btnTan" Canvas.Left="216" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="tan" Click="ScientificButton_Click" />
                 <!-- 余切 cot：角度模式下引擎先转为弧度再计算，sin=0 的角度返回 Error -->
-                <Button x:Name="btnCot" Canvas.Left="312" Canvas.Top="19" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Click="ScientificButton_Click" />
-                <!-- 第二行 relative y=78 -->
+                <Button x:Name="btnCot" Canvas.Left="312" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Click="ScientificButton_Click" />
+                <!-- 第二行 y=145（对齐数字键第二行） -->
                 <!-- 余割 csc=1/sin：sin=0 的角度无定义，返回 Error -->
-                <Button x:Name="btnCsc" Canvas.Left="24" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="csc" Click="ScientificButton_Click" />
+                <Button x:Name="btnCsc" Canvas.Left="24" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="csc" Click="ScientificButton_Click" />
                 <!-- 正割 sec=1/cos：cos=0 的角度无定义，返回 Error -->
-                <Button x:Name="btnSec" Canvas.Left="120" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sec" Click="ScientificButton_Click" />
+                <Button x:Name="btnSec" Canvas.Left="120" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sec" Click="ScientificButton_Click" />
                 <!-- 平方根：负数返回 Error -->
-                <Button x:Name="btnSqrn" Canvas.Left="216" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
+                <Button x:Name="btnSqrn" Canvas.Left="216" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
                 <!-- 平方 -->
-                <Button x:Name="btnSqr" Canvas.Left="312" Canvas.Top="78" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
-                <!-- 第三行 relative y=133 -->
-                <!-- 清除：科学面板内的 C，与底行 btnClear 共用同一处理 -->
-                <Button x:Name="btnClear2" Canvas.Left="24" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
-                <!-- 角度/弧度切换：全面板唯一的切换按钮（原设计此位为 Bksp） -->
-                <Button x:Name="btnAngleMode" Canvas.Left="120" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
+                <Button x:Name="btnSqr" Canvas.Left="312" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
+                <!-- 第三行 y=200（对齐数字键第三行）。清除 / 退格 / 等号由下方共用的底行提供，
+                     这里不再重复放一个 C，避免科学模式下出现两个功能完全相同的按键 -->
+                <!-- 角度/弧度切换：全面板唯一的模式切换键 -->
+                <Button x:Name="btnAngleMode" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
                 <!-- 绝对值 |x| -->
-                <Button x:Name="btnAbs" Canvas.Left="216" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
-                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
-                <Button x:Name="btnFactorial" Canvas.Left="312" Canvas.Top="133" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
+                <Button x:Name="btnAbs" Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
+                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error；加宽以填满整行 -->
+                <Button x:Name="btnFactorial" Canvas.Left="216" Canvas.Top="200" Width="176" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
             </Canvas>
 
-            <!-- ==== 底行 y=310：两模式共用 -->
-            <!-- 清除：两模式共用，科学模式下被画布裁切而不可见 -->
-            <Button x:Name="btnClear" Canvas.Left="24" Canvas.Top="310" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
-            <!-- 退格：删除显示末位，两模式共用，科学模式下被画布裁切而不可见 -->
-            <Button x:Name="btnBackSpace" Canvas.Left="120" Canvas.Top="310" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Bksp" Click="BackspaceButton_Click" />
-            <!-- 等号：结算四则运算，两模式共用，科学模式下被画布裁切而不可见 -->
-            <Button x:Name="btnEquals" Canvas.Left="216" Canvas.Top="310" Width="176" Height="40" Style="{StaticResource EqualsKey}" Content="=" Click="EqualsButton_Click" />
+            <!--
+                ==== 底行：两模式共用，居中放在最后一个内容行下方。
+                输入值模式在 y=310（数字键盘第四行之下），科学模式上移到 y=255（科学键第三行之下），
+                高度随之收缩——两模式都不再有被画布裁掉、看不见却仍能被 Tab 聚焦触发的按键。
+            -->
+            <Canvas x:Name="ActionRow" Canvas.Left="0" Canvas.Top="310" Width="420" Height="40">
+                <!-- 清除 -->
+                <Button x:Name="btnClear" Canvas.Left="24" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
+                <!-- 退格：删除显示末位 -->
+                <Button x:Name="btnBackSpace" Canvas.Left="120" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Bksp" Click="BackspaceButton_Click" />
+                <!-- 等号：结算四则运算 -->
+                <Button x:Name="btnEquals" Canvas.Left="216" Canvas.Top="0" Width="176" Height="40" Style="{StaticResource EqualsKey}" Content="=" Click="EqualsButton_Click" />
+            </Canvas>
         </Canvas>
         </Viewbox>
     </DockPanel>

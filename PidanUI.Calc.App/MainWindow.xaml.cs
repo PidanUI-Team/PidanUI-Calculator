@@ -24,9 +24,12 @@ public partial class MainWindow : Window
     public static readonly RoutedUICommand ClearCommand = new("清除", "ClearCommand", typeof(MainWindow));
     public static readonly RoutedUICommand BackspaceCommand = new("退格", "BackspaceCommand", typeof(MainWindow));
 
-    // 设计画布高度：输入值模式含底行按钮，科学模式到底部 Panel4 为止（裁掉底行多余按钮）
+    // 设计画布高度与底行位置：两模式都用同一套 55 行距的网格，底行紧跟最后一个内容行，
+    // 因此科学模式下底行上移、画布随之收缩，不会像原来那样把 C / Bksp / = 裁在画布外。
     private const double InputDesignHeight = 370;
-    private const double ScientificDesignHeight = 285;
+    private const double ScientificDesignHeight = 310;
+    private const double InputActionRowTop = 310;
+    private const double ScientificActionRowTop = 255;
 
     // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
     private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
@@ -273,12 +276,14 @@ public partial class MainWindow : Window
         SetMode(ReferenceEquals(sender, BtnInputvaluemode));
     }
 
-    /// <summary>切换面板、画布高度与图标选中态。</summary>
+    /// <summary>切换面板、画布高度、底行位置与图标选中态。</summary>
     private void SetMode(bool inputMode)
     {
         NumericPad.Visibility = inputMode ? Visibility.Visible : Visibility.Collapsed;
         ScientificPanel.Visibility = inputMode ? Visibility.Collapsed : Visibility.Visible;
         DesignCanvas.Height = inputMode ? InputDesignHeight : ScientificDesignHeight;
+        // 底行紧跟当前模式的最后一个内容行，两模式都完整可见
+        Canvas.SetTop(ActionRow, inputMode ? InputActionRowTop : ScientificActionRowTop);
         BtnInputvaluemode.Tag = inputMode ? InputActiveIcon : InputIdleIcon;
         BtnScientificcomputingmode.Tag = inputMode ? ScientificIdleIcon : ScientificActiveIcon;
         // 「查看」菜单勾选当前面板，保证两项互斥
