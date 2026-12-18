@@ -8,8 +8,62 @@
         <SolidColorBrush x:Key="KeyBrush" Color="#FF4B4B60" />
         <!-- 数字键按下态：原 buttom_d.png 取样 #81818F -->
         <SolidColorBrush x:Key="KeyPressedBrush" Color="#FF81818F" />
-        <!-- 等号键：原 button2.png 黄色贴图取样，改为纯色矢量渲染 -->
-        <SolidColorBrush x:Key="EqualsBrush" Color="#FFD400" />
+        <!-- 等号键：把原 button2.png 的斜纹改成矢量绘制——黄色纵向渐变底 + -45° 斜纹条带，不加载任何贴图 -->
+        <DrawingBrush x:Key="EqualsStripeBrush" Stretch="Fill" Viewbox="0,0,305,67" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <!-- 底色：上浅下深，取样自原贴图（顶部 #F9F17C → 底部 #E2C80A） -->
+                    <GeometryDrawing>
+                        <GeometryDrawing.Brush>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#FFF9F17C" Offset="0" />
+                                <GradientStop Color="#FFEFE15E" Offset="0.24" />
+                                <GradientStop Color="#FFECD94A" Offset="0.36" />
+                                <GradientStop Color="#FFEBDA39" Offset="0.48" />
+                                <GradientStop Color="#FFEDDE29" Offset="0.6" />
+                                <GradientStop Color="#FFECDC1B" Offset="0.72" />
+                                <GradientStop Color="#FFEBDA15" Offset="0.84" />
+                                <GradientStop Color="#FFE2C80A" Offset="1" />
+                            </LinearGradientBrush>
+                        </GeometryDrawing.Brush>
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,305,67" />
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <!-- 斜纹：-45° 方向的两色条带，亮条压极淡白、暗条压淡灰（原贴图的暗条是偏灰的降饱和，不是纯黑） -->
+                    <DrawingGroup>
+                        <DrawingGroup.Transform>
+                            <RotateTransform Angle="-45" CenterX="152.5" CenterY="33.5" />
+                        </DrawingGroup.Transform>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Brush>
+                                <DrawingBrush TileMode="Tile" Viewport="0,0,42,42" ViewportUnits="Absolute">
+                                    <DrawingBrush.Drawing>
+                                        <DrawingGroup>
+                                            <GeometryDrawing Brush="#0AFFFFFF">
+                                                <GeometryDrawing.Geometry>
+                                                    <RectangleGeometry Rect="0,0,26,42" />
+                                                </GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                            <GeometryDrawing Brush="#12BFBFBF">
+                                                <GeometryDrawing.Geometry>
+                                                    <RectangleGeometry Rect="26,0,16,42" />
+                                                </GeometryDrawing.Geometry>
+                                            </GeometryDrawing>
+                                        </DrawingGroup>
+                                    </DrawingBrush.Drawing>
+                                </DrawingBrush>
+                            </GeometryDrawing.Brush>
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="-200,-140,700,420" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <!-- 等号键按下态：在斜纹上压一层半透明黑，纹路保留、整体变暗，与数字键的纯色换底区分开 -->
+        <SolidColorBrush x:Key="EqualsPressedOverlayBrush" Color="#4D000000" />
         <!-- 显示屏边框：原 inputbox.png 取样，外壳 #38384A + 内屏 #676794，边距与圆角按 384x72 画布等比换算 -->
         <DrawingBrush x:Key="DisplayFrameBrush" Stretch="Fill" Viewbox="0,0,384,72" ViewboxUnits="Absolute">
             <DrawingBrush.Drawing>
@@ -66,9 +120,30 @@
             <Setter Property="FontSize" Value="14" />
         </Style>
 
-        <!-- ==== 等号键：黄色矢量底，圆角继承 CalcKey 模板的 8 -->
+        <!-- ==== 等号键：斜纹贴图作底，圆角仍是模板的 8，按下时叠一层暗色而不是换成纯色 -->
         <Style x:Key="EqualsKey" TargetType="Button" BasedOn="{StaticResource CalcKey}">
-            <Setter Property="Background" Value="{StaticResource EqualsBrush}" />
+            <Setter Property="Background" Value="{StaticResource EqualsStripeBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Part_Background" Background="{TemplateBinding Background}" CornerRadius="8" />
+                            <!--
+                                按下态单独实现：不改底色（那会把斜纹盖住），改为在纹路上压一层半透明黑，
+                                圆角同样取 8，与底色裁边一致。
+                            -->
+                            <Border x:Name="Part_PressedOverlay" Background="{StaticResource EqualsPressedOverlayBrush}"
+                                    CornerRadius="8" Visibility="Collapsed" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Part_PressedOverlay" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <!-- ==== 侧栏图标键：只显示原图标，不带按钮底图 -->
