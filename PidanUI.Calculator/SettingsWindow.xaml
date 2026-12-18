@@ -154,9 +154,10 @@
             <Button Content="窗口" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Window" />
             <Button Content="历史记录" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="History" />
             <Button Content="快捷键" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Shortcuts" />
+            <Button Content="关于" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="About" />
         </StackPanel>
 
-        <!-- ==== 右侧内容：五个页面，按当前页序号切换可见性 -->
+        <!-- ==== 右侧内容：六个页面，按当前页序号切换可见性 -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
@@ -322,6 +323,46 @@
                     <TextBlock Text="Backspace：退格删除末位" Style="{StaticResource SettingsLabel}" Margin="0,0,0,8" />
                     <TextBlock Text="Esc / Delete：清除" Style="{StaticResource SettingsLabel}" Margin="0,0,0,8" />
                     <TextBlock Text="科学函数与角度切换请点击界面按钮（原设计未分配快捷键）" Style="{StaticResource SettingsHint}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 关于页：说明本项目是原 EggyUI 计算器的重构版，内容与 README 的「项目背景」一致 -->
+            <ScrollViewer Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding AboutPageVisibility}" VerticalScrollBarVisibility="Auto"
+                          PanningMode="VerticalOnly">
+                <StackPanel>
+                    <TextBlock Text="关于" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
+                    <TextBlock Text="{Binding AboutTitle}" Foreground="#FFFFD066" FontSize="15" FontWeight="Bold" />
+                    <TextBlock Margin="0,10,0,16" Foreground="#FFE6E6EE" FontSize="12" LineHeight="19" TextWrapping="Wrap"
+                               Text="本项目是 BSOD-MEMZ 的 EggyUI 计算器（易语言版）彻底重构而来：不是把原版逐句翻译成另一种语言，而是把原本散落在全局变量和界面事件里的计算逻辑，重写成一份不依赖界面、可独立验证的引擎，再按 PidanUI 的工程规范重建界面、设置、日志与历史存档。" />
+
+                    <TextBlock Text="重构覆盖" Style="{StaticResource SettingsLabel}" FontSize="13" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
+                               Text="· 计算状态机：六个全局变量收敛成引擎实例，错误态只有一处定义，出错后按键行为统一" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
+                               Text="· 计算正确性：连续运算与混合运算按左结合结算，历史里的表达式与结果自洽" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
+                               Text="· 精度：四舍五入与完整精度两种策略，显示值与参与运算的真实值分离" />
+                    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,16"
+                               Text="· 交互与存档：按键纯矢量绘制、支持多指触摸，历史按天存档并可在设置里回看" />
+
+                    <TextBlock Text="工程信息" Style="{StaticResource SettingsLabel}" FontSize="13" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding AboutFacts}" Margin="0,0,0,10">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,4">
+                                    <Run Text="· " /><Run Text="{Binding Mode=OneWay}" />
+                                </TextBlock>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 源码入口：地址取自 AppConstants.RepositoryUrl，不在界面里硬编码 -->
+                    <Button Content="查看项目源代码" Style="{StaticResource ActionButton}" Width="140"
+                            HorizontalAlignment="Left" Margin="0,2,0,14"
+                            Command="{Binding OpenRepositoryCommand}" />
+
+                    <TextBlock Style="{StaticResource SettingsHint}"
+                               Text="原始 EggyUI 计算器由 BSOD-MEMZ 创作；本重构版沿用其视觉设计思路，代码为独立重写，按 AGPL v3 分发。" />
                 </StackPanel>
             </ScrollViewer>
 

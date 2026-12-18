@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using PidanUI.Calculator.Settings;
 using PidanUI.Calculator.Engine;
@@ -36,6 +37,25 @@ internal sealed class WindowDialogService(Window owner) : IAppDialogService
         if (Application.Current is App app)
         {
             app.ShowManualReport();
+        }
+    }
+
+    public void OpenUrl(string url)
+    {
+        try
+        {
+            // UseShellExecute 交给系统决定用哪个浏览器，不依赖具体浏览器路径。
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn($"打开链接失败（{url}）：{ex.Message}");
+            MessageBox.Show(
+                owner,
+                "无法打开浏览器，请手动访问：\n" + url,
+                AppConstants.AppName,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 }

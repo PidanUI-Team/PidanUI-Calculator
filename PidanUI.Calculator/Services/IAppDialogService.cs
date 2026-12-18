@@ -20,4 +20,7 @@ internal interface IAppDialogService
 
     /// <summary>打开错误报告窗口（帮助 → 错误报告）。</summary>
     void ShowErrorReport();
+
+    /// <summary>用系统默认浏览器打开网址；打不开时给出提示。</summary>
+    void OpenUrl(string url);
 }

@@ -16,6 +16,9 @@ internal static class AppConstants
     /// <summary>设置窗口标题。</summary>
     public const string SettingsWindowTitle = "设置 - " + AppName;
 
+    /// <summary>项目源码仓库地址，关于页的「查看项目源代码」按钮用它。</summary>
+    public const string RepositoryUrl = "https://github.com/PidanUI-Team/PidanUI-Calculator";
+
     /// <summary>设置文件名，位于可执行文件同目录。</summary>
     public const string ConfigFileName = "config.json";
 

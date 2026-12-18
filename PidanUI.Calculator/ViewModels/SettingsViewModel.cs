@@ -52,6 +52,7 @@ internal sealed class SettingsViewModel : ObservableObject
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         CancelCommand = new RelayCommand(() => CloseRequested?.Invoke(this, false));
         ClearHistoryCommand = new AsyncRelayCommand(ClearHistoryAsync);
+        OpenRepositoryCommand = new RelayCommand(OpenRepository);
     }
 
     /// <summary>请求关闭窗口：参数 true 表示保存（DialogResult = true）。</summary>
@@ -183,7 +184,7 @@ internal sealed class SettingsViewModel : ObservableObject
 
     // ==== 页面切换
 
-    /// <summary>当前页序号：0 计算 / 1 显示 / 2 窗口 / 3 历史记录 / 4 快捷键。</summary>
+    /// <summary>当前页序号：0 计算 / 1 显示 / 2 窗口 / 3 历史记录 / 4 快捷键 / 5 关于。</summary>
     public int SelectedPage
     {
         get => _selectedPage;
@@ -199,6 +200,7 @@ internal sealed class SettingsViewModel : ObservableObject
             OnPropertyChanged(nameof(WindowPageVisibility));
             OnPropertyChanged(nameof(HistoryPageVisibility));
             OnPropertyChanged(nameof(ShortcutsPageVisibility));
+            OnPropertyChanged(nameof(AboutPageVisibility));
 
             if (value == HistoryPageIndex)
             {
@@ -218,6 +220,24 @@ internal sealed class SettingsViewModel : ObservableObject
 
     public Visibility ShortcutsPageVisibility => PageVisibility(4);
 
+    public Visibility AboutPageVisibility => PageVisibility(5);
+
+    // ==== 关于页 // 只读信息，说明这个计算器从哪来
+
+    /// <summary>应用名 + 版本，显示在关于页顶部。</summary>
+    public string AboutTitle => $"{AppConstants.AppName} {AppConstants.ProgramVersion}";
+
+    /// <summary>关于页的技术与工程信息，一行一条。</summary>
+    public IReadOnlyList<string> AboutFacts { get; } =
+    [
+        "技术栈：.NET 10 + C# + WPF（x64，单文件绿色部署，不写注册表）",
+        "计算引擎：PidanUI.Calculator.Engine，无界面依赖的状态机，界面只做按键映射",
+        "界面结构：MVVM，按键与菜单统一走命令绑定，代码后置只留键盘转发与窗口行为",
+        "数据落盘：config.json 保存设置，Logs 与 Histories 按天记录，均在 exe 同目录",
+        "许可：GNU Affero General Public License v3.0（见 LICENSE）",
+        "仓库：PidanUI-Team/PidanUI-Calculator",
+    ];
+
     // ==== 命令
 
     public RelayCommand<string> NavigateCommand { get; }
@@ -227,6 +247,8 @@ internal sealed class SettingsViewModel : ObservableObject
     public RelayCommand CancelCommand { get; }
 
     public AsyncRelayCommand ClearHistoryCommand { get; }
+
+    public RelayCommand OpenRepositoryCommand { get; }
 
     // ==== 初始化
 
@@ -372,9 +394,13 @@ internal sealed class SettingsViewModel : ObservableObject
             "Window" => 2,
             "History" => 3,
             "Shortcuts" => 4,
+            "About" => 5,
             _ => 0
         };
     }
+
+    /// <summary>关于页：用系统浏览器打开发布仓库（地址在 AppConstants 里）。</summary>
+    private void OpenRepository() => _dialogs.OpenUrl(AppConstants.RepositoryUrl);
 
     private Visibility PageVisibility(int index) =>
         _selectedPage == index ? Visibility.Visible : Visibility.Collapsed;
