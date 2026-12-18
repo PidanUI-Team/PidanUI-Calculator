@@ -32,16 +32,21 @@ public partial class App : Application
         // 钩子必须在建窗之前挂上，否则启动期间的异常会直接干掉进程、什么都不留
         RegisterExceptionHooks();
 
-        // 启动时淘汰超过保留期的日志与历史存档文件。
-        int deleted = RetentionService.CleanExpired();
-        LogService.Info($"应用启动，清理过期文件 {deleted} 个。");
+        // 启动时淘汰超过保留期的日志与历史存档文件。要遍历两个目录、逐个取时间戳，
+        // 放在启动路径上会拖慢第一帧，交给线程池后台跑完写日志即可。
+        _ = Task.Run(() =>
+        {
+            int deleted = RetentionService.CleanExpired();
+            LogService.Info($"应用启动，清理过期文件 {deleted} 个。");
+        });
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        LogService.Info("应用退出。");
-        // 日志与历史都交给后台队列写盘，退出前等它写空，避免丢掉最后几条记录
-        FileWriteQueue.Flush(TimeSpan.FromSeconds(2));
+        LogService.Info($"应用退出，本次写入 {FileWriteQueue.WrittenCount} 条记录，丢弃 {FileWriteQueue.DroppedCount} 条。");
+        // 写盘交给后台队列：退出时只给它一个很短的窗口把缓冲刷完，
+        // 不再固定等 2 秒——队列空时这一步是毫秒级，积压太多则放弃剩余条目直接退出。
+        FileWriteQueue.Shutdown(TimeSpan.FromMilliseconds(500));
         base.OnExit(e);
     }
 
