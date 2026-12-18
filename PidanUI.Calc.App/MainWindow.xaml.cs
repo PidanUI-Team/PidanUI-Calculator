@@ -206,6 +206,8 @@ public partial class MainWindow : Window
         if (op != ArithmeticOperator.None)
         {
             _engine.SetOperator(op);
+            // 结算上一段或进入错误态时引擎会改写 Display，必须同步到界面
+            SyncDisplay();
         }
     }
 
