@@ -147,16 +147,16 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ==== 左侧导航 -->
+        <!-- ==== 左侧导航：CommandParameter 决定切到哪一页 -->
         <StackPanel Grid.Column="0" Margin="0,0,12,0">
-            <Button x:Name="NavCompute" Content="计算" Style="{StaticResource NavButton}" Click="NavCompute_Click" />
-            <Button x:Name="NavDisplay" Content="显示" Style="{StaticResource NavButton}" Click="NavDisplay_Click" />
-            <Button x:Name="NavWindow" Content="窗口" Style="{StaticResource NavButton}" Click="NavWindow_Click" />
-            <Button x:Name="NavHistory" Content="历史记录" Style="{StaticResource NavButton}" Click="NavHistory_Click" />
-            <Button x:Name="NavShortcuts" Content="快捷键" Style="{StaticResource NavButton}" Click="NavShortcuts_Click" />
+            <Button Content="计算" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Compute" />
+            <Button Content="显示" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Display" />
+            <Button Content="窗口" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Window" />
+            <Button Content="历史记录" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="History" />
+            <Button Content="快捷键" Style="{StaticResource NavButton}" Command="{Binding NavigateCommand}" CommandParameter="Shortcuts" />
         </StackPanel>
 
-        <!-- ==== 右侧内容：五个页面，按需显示 -->
+        <!-- ==== 右侧内容：五个页面，按当前页序号切换可见性 -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
@@ -164,7 +164,7 @@
             </Grid.RowDefinitions>
 
             <!-- 计算设置页 -->
-            <StackPanel x:Name="PageCompute" Grid.Row="0" Margin="4,0,4,0">
+            <StackPanel Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding ComputePageVisibility}">
                 <TextBlock Text="计算设置" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -175,7 +175,10 @@
                         <TextBlock Text="小数位数" Style="{StaticResource SettingsLabel}" />
                         <TextBlock Text="运算结果保留的小数位，0 到 10 位" Style="{StaticResource SettingsHint}" />
                     </StackPanel>
-                    <ComboBox x:Name="CboDecimalPlaces" Grid.Column="1" Style="{StaticResource SettingsCombo}" />
+                    <ComboBox Grid.Column="1" Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding DecimalPlaceOptions}"
+                              SelectedIndex="{Binding DecimalPlacesIndex, Mode=TwoWay}"
+                              IsEnabled="{Binding IsDecimalPlacesEnabled}" />
                 </Grid>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -186,7 +189,9 @@
                         <TextBlock Text="默认角度单位" Style="{StaticResource SettingsLabel}" />
                         <TextBlock Text="启动时三角函数使用的角度制或弧度制" Style="{StaticResource SettingsHint}" />
                     </StackPanel>
-                    <ComboBox x:Name="CboAngleUnit" Grid.Column="1" Style="{StaticResource SettingsCombo}" />
+                    <ComboBox Grid.Column="1" Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding AngleOptions}"
+                              SelectedIndex="{Binding AngleUnitIndex, Mode=TwoWay}" />
                 </Grid>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -197,7 +202,9 @@
                         <TextBlock Text="启动面板" Style="{StaticResource SettingsLabel}" />
                         <TextBlock Text="启动时打开输入值还是科学计算面板" Style="{StaticResource SettingsHint}" />
                     </StackPanel>
-                    <ComboBox x:Name="CboStartMode" Grid.Column="1" Style="{StaticResource SettingsCombo}" />
+                    <ComboBox Grid.Column="1" Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding StartModeOptions}"
+                              SelectedIndex="{Binding StartModeIndex, Mode=TwoWay}" />
                 </Grid>
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -208,30 +215,37 @@
                         <TextBlock Text="运算精度策略" Style="{StaticResource SettingsLabel}" />
                         <TextBlock Text="四舍五入按显示位抹平尾差；完整精度暴露真实浮点值" Style="{StaticResource SettingsHint}" />
                     </StackPanel>
-                    <ComboBox x:Name="CboPrecision" Grid.Column="1" Style="{StaticResource SettingsCombo}" SelectionChanged="CboPrecision_SelectionChanged" />
+                    <ComboBox Grid.Column="1" Style="{StaticResource SettingsCombo}"
+                              ItemsSource="{Binding PrecisionOptions}"
+                              SelectedIndex="{Binding PrecisionIndex, Mode=TwoWay}" />
                 </Grid>
             </StackPanel>
 
             <!-- 显示设置页 -->
-            <StackPanel x:Name="PageDisplay" Grid.Row="0" Margin="4,0,4,0" Visibility="Collapsed">
+            <StackPanel Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding DisplayPageVisibility}">
                 <TextBlock Text="显示设置" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
-                <CheckBox x:Name="ChkThousands" Content="千位分隔符" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4" />
+                <CheckBox Content="千位分隔符" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4"
+                          IsChecked="{Binding UseThousandsSeparator, Mode=TwoWay}" />
                 <TextBlock Text="大数按千位分组显示，如 1,234.56" Style="{StaticResource SettingsHint}" Margin="20,0,0,16" />
-                <CheckBox x:Name="ChkScientific" Content="大数科学计数法" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4" />
+                <CheckBox Content="大数科学计数法" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4"
+                          IsChecked="{Binding UseScientificNotation, Mode=TwoWay}" />
                 <TextBlock Text="绝对值大于 1e6 或小于 1e-6 时改用科学计数法，优先级高于千位分隔符" Style="{StaticResource SettingsHint}" Margin="20,0,0,0" />
             </StackPanel>
 
             <!-- 窗口设置页 -->
-            <StackPanel x:Name="PageWindow" Grid.Row="0" Margin="4,0,4,0" Visibility="Collapsed">
+            <StackPanel Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding WindowPageVisibility}">
                 <TextBlock Text="窗口设置" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
-                <CheckBox x:Name="ChkTopmost" Content="窗口置顶" Style="{StaticResource SettingsCheck}" Margin="0,0,0,14" />
-                <CheckBox x:Name="ChkStartCentered" Content="启动时居中" Style="{StaticResource SettingsCheck}" Margin="0,0,0,14" />
-                <CheckBox x:Name="ChkRememberPosition" Content="记住窗口位置" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4" />
+                <CheckBox Content="窗口置顶" Style="{StaticResource SettingsCheck}" Margin="0,0,0,14"
+                          IsChecked="{Binding Topmost, Mode=TwoWay}" />
+                <CheckBox Content="启动时居中" Style="{StaticResource SettingsCheck}" Margin="0,0,0,14"
+                          IsChecked="{Binding StartCentered, Mode=TwoWay}" />
+                <CheckBox Content="记住窗口位置" Style="{StaticResource SettingsCheck}" Margin="0,0,0,4"
+                          IsChecked="{Binding RememberPosition, Mode=TwoWay}" />
                 <TextBlock Text="开启后覆盖“启动时居中”，使用上次关闭时的窗口坐标" Style="{StaticResource SettingsHint}" Margin="20,0,0,0" />
             </StackPanel>
 
             <!-- 历史记录页 -->
-            <Grid x:Name="PageHistory" Grid.Row="0" Margin="4,0,4,0" Visibility="Collapsed">
+            <Grid Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding HistoryPageVisibility}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
@@ -239,6 +253,7 @@
                 <Grid Grid.Row="0" Background="#FF2E2E3C">
                     <!-- 用 ListBox 承载历史：自带 ScrollViewer 与虚拟化，条目多时不会一次性创建全部文本 -->
                     <ListBox x:Name="HistoryList" Margin="4" FontSize="13"
+                             ItemsSource="{Binding HistoryGroups}"
                              Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -277,22 +292,26 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock x:Name="HistoryEmptyHint" Text="（暂无历史记录）" Foreground="#FFB9B9C6"
-                               FontSize="13" Margin="8,8,0,0" Visibility="Collapsed" />
+                    <TextBlock Text="（暂无历史记录）" Foreground="#FFB9B9C6"
+                               FontSize="13" Margin="8,8,0,0" Visibility="{Binding HistoryEmptyVisibility}" />
+                    <TextBlock Text="正在读取历史…" Foreground="#FFB9B9C6"
+                               FontSize="13" Margin="8,8,0,0" Visibility="{Binding HistoryLoadingVisibility}" />
                 </Grid>
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                    <CheckBox x:Name="ChkHistoryEnabled" Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0" />
+                    <CheckBox Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0"
+                              IsChecked="{Binding HistoryEnabled, Mode=TwoWay}" />
                     <TextBlock Text="最多保存" Style="{StaticResource SettingsLabel}" Margin="0,0,6,0" />
                     <TextBox x:Name="TxtHistoryLimit" Style="{StaticResource SettingsInput}" Width="70"
                              MaxLength="3" ToolTip="1 - 500 条"
-                             PreviewTextInput="TxtHistoryLimit_PreviewTextInput" />
+                             Text="{Binding HistoryLimitText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             PreviewTextInput="HistoryLimit_PreviewTextInput" />
                     <TextBlock Text="条" Style="{StaticResource SettingsLabel}" Margin="6,0,12,0" />
-                    <Button x:Name="BtnClearHistory" Content="清空历史" Style="{StaticResource ActionButton}" Click="ClearHistory_Click" />
+                    <Button Content="清空历史" Style="{StaticResource ActionButton}" Command="{Binding ClearHistoryCommand}" />
                 </StackPanel>
             </Grid>
 
             <!-- 快捷键说明页 -->
-            <ScrollViewer x:Name="PageShortcuts" Grid.Row="0" Margin="4,0,4,0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+            <ScrollViewer Grid.Row="0" Margin="4,0,4,0" Visibility="{Binding ShortcutsPageVisibility}" VerticalScrollBarVisibility="Auto"
                           PanningMode="VerticalOnly">
                 <StackPanel>
                     <TextBlock Text="键盘快捷键" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
@@ -308,10 +327,10 @@
 
             <!-- ==== 底部操作 -->
             <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
-                <TextBlock x:Name="StatusText" Text="" Foreground="#FFFFD066" FontSize="12"
+                <TextBlock Text="{Binding StatusText}" Foreground="#FFFFD066" FontSize="12"
                            VerticalAlignment="Center" Margin="0,0,10,0" />
-                <Button Content="取消" Style="{StaticResource ActionButton}" Click="Cancel_Click" />
-                <Button Content="保存" Style="{StaticResource ActionButton}" Click="Save_Click" />
+                <Button Content="取消" Style="{StaticResource ActionButton}" Command="{Binding CancelCommand}" />
+                <Button Content="保存" Style="{StaticResource ActionButton}" Command="{Binding SaveCommand}" />
             </StackPanel>
         </Grid>
     </Grid>
