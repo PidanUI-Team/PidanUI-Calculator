@@ -139,11 +139,43 @@ public partial class SettingsWindow : Window
         HistoryEmptyHint.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void ClearHistory_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// 清空全部历史：先二次确认（删除不可撤销），再在后台线程排空写队列并删除存档，
+    /// 避免 Drain 的等待把 UI 线程卡住最坏 500ms。
+    /// </summary>
+    private async void ClearHistory_Click(object sender, RoutedEventArgs e)
     {
-        _engine.ClearHistory();
-        HistoryStoreService.ClearAll();
-        RefreshHistory();
+        MessageBoxResult answer = MessageBox.Show(
+            this,
+            "将删除全部历史存档（包括往日记录），此操作无法撤销。\n确定要清空吗？",
+            AppConstants.AppName,
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning,
+            MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        BtnClearHistory.IsEnabled = false;
+        try
+        {
+            _engine.ClearHistory();
+            // 排空队列与删文件都是 IO，交给线程池，界面保持可响应
+            await Task.Run(HistoryStoreService.ClearAll);
+            RefreshHistory();
+            LogService.Info("历史记录已清空。");
+        }
+        catch (Exception ex)
+        {
+            // async void 没有调用方能接住异常，必须自己兜底，否则会直接终止进程
+            LogService.Warn($"清空历史失败：{ex.Message}");
+            MessageBox.Show(this, "清空历史失败，请稍后重试。", AppConstants.AppName, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            BtnClearHistory.IsEnabled = true;
+        }
     }
 
     // ==== 保存 / 取消

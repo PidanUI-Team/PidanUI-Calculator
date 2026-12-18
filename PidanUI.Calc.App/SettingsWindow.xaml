@@ -273,7 +273,7 @@
                     <CheckBox x:Name="ChkHistoryEnabled" Content="记录历史" Style="{StaticResource SettingsCheck}" Margin="0,0,12,0" />
                     <TextBlock Text="最多保存" Style="{StaticResource SettingsLabel}" Margin="0,0,6,0" />
                     <ComboBox x:Name="CboHistoryLimit" Width="70" Height="28" VerticalAlignment="Center" />
-                    <Button Content="清空历史" Style="{StaticResource ActionButton}" Click="ClearHistory_Click" />
+                    <Button x:Name="BtnClearHistory" Content="清空历史" Style="{StaticResource ActionButton}" Click="ClearHistory_Click" />
                 </StackPanel>
             </Grid>
 
