@@ -99,6 +99,30 @@ type CalculatorEngine() =
         | true, value -> value
         | _ -> 0.0
 
+    // 显示是四舍五入后的短文本，直接拿它继续算会逐级丢精度（√2 再平方得 1.99、
+    // 1÷3= 再 ×3 得 0.99）。引擎自己写进显示的数值在这里留一份原值；用户逐位编辑
+    // 显示（数字 / 小数点 / 退格）时清掉，回到"以显示为准"的语义。
+    let mutable exactDisplay = 0.0
+    let mutable hasExactDisplay = false
+
+    /// 记下当前显示对应的精确数值。
+    let setDisplayValue (value: float) =
+        exactDisplay <- value
+        hasExactDisplay <- true
+
+    /// 显示被用户改动过：此后以显示文本为准。
+    let clearDisplayValue () = hasExactDisplay <- false
+
+    /// 当前操作数的真实数值：显示由引擎写入时取精确值，否则解析显示文本。
+    let currentValue () =
+        if hasExactDisplay then exactDisplay else parseDisplay ()
+
+    /// 记录里表示一个由引擎算出的数值：15 位有效数字足以还原 double 结果，
+    /// 又能把 0.1+0.2 这类二进制尾差收敛成读得懂的 "0.3"。
+    /// 用它而不是显示文本，历史才不会出现 "0.33 × 3 = 1.00" 这种自相矛盾的记录。
+    let valueText (value: float) =
+        normalizeNegativeZero (value.ToString("G15", invariant))
+
     /// 进入错误态：显示 Error、记录原因、作废当前运算链。
     /// 之后的数字 / 小数点 / 运算符都会把错误态当作"尚未输入操作数"重新开始。
     let fail (message: string) =
@@ -107,6 +131,7 @@ type CalculatorEngine() =
         errorRaised.Trigger message
         display <- "Error"
         awaitingOperand <- true
+        clearDisplayValue ()
         // 错误态作废当前运算链：累加器与待定运算符一并复位，避免后续运算沿用旧值
         accumulator <- 0.0
         pendingOperator <- ArithmeticOperator.None
@@ -125,6 +150,7 @@ type CalculatorEngine() =
         accumulator <- 0.0
         pendingOperator <- ArithmeticOperator.None
         awaitingOperand <- true
+        clearDisplayValue ()
         expressionTokens.Clear()
 
     /// 写入一次计算结果。非有限数（溢出、NaN）统一转入错误态，
@@ -134,6 +160,7 @@ type CalculatorEngine() =
             fail "Result is out of range."
         else
             display <- formatResult value
+            setDisplayValue value
 
     /// 二元运算：除数为 0 时返回错误，而不是产生 Infinity。
     let applyBinary left right operator =
@@ -189,7 +216,9 @@ type CalculatorEngine() =
                 history.RemoveAt(0)
 
     /// 表达式 token 以空格相连，读起来形如 "12 + 8"（不含 "="，等号由界面展示层拼接）。
-    let joinExpression () = String.Join(" ", expressionTokens)
+    /// 括号 token 与相邻 token 之间不留空格："( 5 + 3 )" → "(5 + 3)"。
+    let joinExpression () =
+        String.Join(" ", expressionTokens).Replace("( ", "(").Replace(" )", ")")
 
     /// 结算后清空 token，并把结果作为新一轮的起始操作数。
     let restartExpressionWith (text: string) =
@@ -202,6 +231,33 @@ type CalculatorEngine() =
         && (match expressionTokens.[expressionTokens.Count - 1] with
             | "+" | "-" | "×" | "÷" -> true
             | _ -> false)
+
+    /// 链上最后一个运算符 token（即正在等待右操作数的那个），链上还没有运算符时为 None。
+    let lastOperatorToken () =
+        let isOperator (token: string) =
+            token = "+" || token = "-" || token = "×" || token = "÷"
+        let mutable found = None
+        let mutable i = expressionTokens.Count - 1
+        while i >= 0 && found.IsNone do
+            if isOperator expressionTokens.[i] then
+                found <- Some expressionTokens.[i]
+            i <- i - 1
+        found
+
+    /// 左结合结算时，链上已有 +/− 又追加 ×/÷，表达式会被读成"先乘除后加减"，
+    /// 与真实结果对不上（5 + 3 × 2 得 16，记录却读作 11）。这种情况下需要把已有链整体括起来。
+    let needsParentheses (operator: ArithmeticOperator) =
+        match lastOperatorToken (), operator with
+        | Some ("+" | "-"), (ArithmeticOperator.Multiply | ArithmeticOperator.Divide) -> true
+        | _ -> false
+
+    /// 把已有 token 整体包进一对括号，让记录与左结合结果保持一致。
+    let wrapTokensInParentheses () =
+        let inner = expressionTokens.ToArray()
+        expressionTokens.Clear()
+        expressionTokens.Add "("
+        expressionTokens.AddRange inner
+        expressionTokens.Add ")"
 
     /// 追加一个数字字符。刚结算完（末尾非运算符且等待输入）时替换上轮结果 token，
     /// 避免新一轮独立运算把上一次结果当作表达式前缀；运算符后则另起新 token。
@@ -295,6 +351,8 @@ type CalculatorEngine() =
                 appendDigit text
                 display <- if isReset then text else display + text
                 awaitingOperand <- false
+                // 显示已被用户改写，不再代表上一次的精确结果
+                clearDisplayValue ()
 
     member this.InputDecimalPoint() =
         // 同上：错误态按小数点等于重新输入一个 "0."，不沿用错误态里的任何状态
@@ -308,6 +366,7 @@ type CalculatorEngine() =
         elif not (display.Contains(".")) then
             display <- display + "."
         awaitingOperand <- false
+        clearDisplayValue ()
 
     // ==== 四则运算
 
@@ -319,7 +378,7 @@ type CalculatorEngine() =
 
         // 连续按下运算符时先结算上一段，保证 a+b+c 能正确累计；token 链保留完整表达式。
         if pendingOperator <> ArithmeticOperator.None && not awaitingOperand then
-            match applyBinary accumulator (parseDisplay ()) pendingOperator with
+            match applyBinary accumulator (currentValue ()) pendingOperator with
             | Ok result ->
                 accumulator <- result
                 showResult result
@@ -333,7 +392,7 @@ type CalculatorEngine() =
                 resetToInitial ()
         elif pendingOperator = ArithmeticOperator.None then
             // 没有待执行运算：当前显示值即左操作数。连按运算符时累加器保持不变，仅替换末尾符号。
-            accumulator <- parseDisplay ()
+            accumulator <- currentValue ()
 
         // 链首还没有左操作数（错误复位 / 退格清空 / 冷启动）：按"未输入操作数"补 0，
         // 否则表达式会以运算符开头（"+ 5"），历史里看不出真实运算。
@@ -346,6 +405,9 @@ type CalculatorEngine() =
         if lastTokenIsOperator () then
             expressionTokens.[expressionTokens.Count - 1] <- operatorSymbol operator
         else
+            // 先前是加减、这次是乘除：已有链整体括起来，否则记录会被读成先乘除后加减
+            if needsParentheses operator then
+                wrapTokensInParentheses ()
             expressionTokens.Add(operatorSymbol operator)
 
     member this.Equals() =
@@ -353,24 +415,26 @@ type CalculatorEngine() =
         if hasError then
             ()
         elif pendingOperator <> ArithmeticOperator.None then
-            // 链尾还停在运算符上（没输入右操作数就按等号）：把真正参与运算的那个值补进表达式，
-            // 否则历史里会留下 "5 + = 10.00" 这种残缺记录。数值行为不变，只补全记录。
-            if lastTokenIsOperator () then
-                expressionTokens.Add display
-            let current = parseDisplay ()
+            // 链尾还停在运算符上（没输入右操作数就按等号）：按"尚未输入操作数"当作 0，
+            // 5 + = 得 5.00，而不是把左操作数再当右操作数算一遍（曾经得 10.00）。
+            let current =
+                if lastTokenIsOperator () then
+                    expressionTokens.Add "0"
+                    0.0
+                else
+                    currentValue ()
             match applyBinary accumulator current pendingOperator with
             | Ok result ->
                 // Expression 只保存纯表达式，"=" 由界面展示层统一拼接，避免重复。
                 let expression = joinExpression ()
                 pendingOperator <- ArithmeticOperator.None
                 awaitingOperand <- true
-                if Double.IsNaN result || Double.IsInfinity result then
-                    fail "Result is out of range."
-                else
-                    display <- formatResult result
+                showResult result
+                if not hasError then
                     accumulator <- result
                     recordHistory expression display
-                    restartExpressionWith display
+                    // 新起点用真实结果，而不是四舍五入后的显示文本，避免下一段运算接着丢精度
+                    restartExpressionWith (valueText result)
             | Error message ->
                 fail message
                 pendingOperator <- ArithmeticOperator.None
@@ -378,9 +442,10 @@ type CalculatorEngine() =
         else
             // 无运算符时按等号也要套用当前显示格式，让千位/科学计数对直接输入的数字生效。
             // 显示串反解析后可能超出 double 范围（如 1.80E+308），此时 showResult 会转入错误态。
-            showResult (parseDisplay ())
+            let value = currentValue ()
+            showResult value
             if not hasError then
-                restartExpressionWith display
+                restartExpressionWith (valueText value)
                 awaitingOperand <- true
 
     // ==== 单目功能
@@ -394,17 +459,28 @@ type CalculatorEngine() =
             resetToInitial ()
         else
             // 科学计数法（1.00E+06）与千位分隔（1,234.00）是显示层格式，用户输入里不会出现；
-            // 逐字符删除只会留下 "1.00E" 这类无法解析的半成品，因此一律按结果态整段清除。
+            // 逐字符删除只会留下 "1.00E" 这类无法解析的半成品，因此一律按结果态整段清除操作数。
             let isFormatted = display.IndexOfAny([| 'E'; 'e'; ',' |]) >= 0
             if display.Length <= 1 || isFormatted then
+                // 操作数被删空：只摘掉这一段的操作数 token，运算链（"12 +"）保留下来。
+                // 否则 12 + 34 连退两格后链已清空、累加器仍是 12，按 5 = 会记成 "5 = 17.00"。
+                if expressionTokens.Count > 0 && not (lastTokenIsOperator ()) then
+                    expressionTokens.RemoveAt(expressionTokens.Count - 1)
                 display <- "0"
                 awaitingOperand <- true
-                expressionTokens.Clear()
             else
                 display <- display.Substring(0, display.Length - 1)
+                // token 与显示不再逐字符对应（结果 token 写的是精确值、显示是格式化文本），
+                // 按删掉一位后的显示文本重建这一段操作数，避免两者越缩越短、最后缩成空串。
                 if expressionTokens.Count > 0 then
-                    let last = expressionTokens.[expressionTokens.Count - 1]
-                    expressionTokens.[expressionTokens.Count - 1] <- last.Substring(0, last.Length - 1)
+                    if lastTokenIsOperator () then
+                        // 正在等右操作数时，显示上的数字就是左操作数：退格等于改左操作数
+                        if expressionTokens.Count >= 2 then
+                            expressionTokens.[expressionTokens.Count - 2] <- display
+                        accumulator <- parseDisplay ()
+                    else
+                        expressionTokens.[expressionTokens.Count - 1] <- display
+            clearDisplayValue ()
 
     /// 科学函数。三角函数在角度模式下先转弧度，与原 CalcFix.vb 行为一致。
     /// 结果作为当前操作数：已有待执行运算时只替换右操作数，不打断运算链。
@@ -415,7 +491,10 @@ type CalculatorEngine() =
 
     /// 科学函数的计算与历史记录。调用前须确保不处于错误态。
     member private this.ApplyScientificCore(fn: ScientificFunction) =
-        let value = parseDisplay ()
+        let value = currentValue ()
+        // 记录里要写的是参与运算的那个值：用户敲的文本原样保留（"5"、"2.5"），
+        // 引擎算出的值则写成精确文本，不能被显示位数抹掉（√2 的记录要能读回 2.00）。
+        let operandValueText = if hasExactDisplay then valueText value else display
         let trigValue =
             match angleUnit, fn with
             | AngleUnit.Degree, ScientificFunction.Sine
@@ -481,10 +560,10 @@ type CalculatorEngine() =
 
         // 科学函数作为单目运算写入历史；错误态（fail 已复位运算链）不记录，也不改动链。
         if not hasError then
-            let operandText = fnName + "(" + value.ToString(invariant) + ")"
+            let operandText = fnName + "(" + operandValueText + ")"
             if pendingOperator = ArithmeticOperator.None then
                 // 没有待执行运算：函数结果就是本轮起点，token 链以它重新开始。
-                restartExpressionWith display
+                restartExpressionWith (valueText (currentValue ()))
             elif expressionTokens.Count = 0 || lastTokenIsOperator () then
                 // 正在等待右操作数：函数结果即该操作数，接在运算符后面，累加器与运算符保持不变。
                 expressionTokens.Add operandText
