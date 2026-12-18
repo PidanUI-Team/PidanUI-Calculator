@@ -9,6 +9,10 @@ internal static class AppConstants
     /// <summary>应用名称，用于主窗口标题与系统提示框标题。</summary>
     public const string AppName = "PidanUI 计算器";
 
+    /// <summary>程序版本号（取自程序集），错误报告里用它标明出错的构建。</summary>
+    public static string ProgramVersion { get; } =
+        typeof(AppConstants).Assembly.GetName().Version?.ToString() ?? "unknown";
+
     /// <summary>设置窗口标题。</summary>
     public const string SettingsWindowTitle = "设置 - " + AppName;
 

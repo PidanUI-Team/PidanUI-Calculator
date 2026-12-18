@@ -155,6 +155,15 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>帮助 → 错误报告：手动打开报告窗口，反馈问题时可直接复制文本。</summary>
+    private void ErrorReportMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app)
+        {
+            app.ShowManualReport();
+        }
+    }
+
     private void ClearMenu_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         _engine.Clear();

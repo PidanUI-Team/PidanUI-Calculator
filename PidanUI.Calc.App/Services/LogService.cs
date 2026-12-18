@@ -26,6 +26,10 @@ internal static class LogService
     /// <summary>写入一条 ERROR 日志。</summary>
     public static void Error(string message) => Write("ERROR", message);
 
+    /// <summary>写入一条 ERROR 日志，并附上异常类型与完整堆栈（未处理异常排查用）。</summary>
+    public static void Error(string message, Exception exception) =>
+        Write("ERROR", message + Environment.NewLine + exception);
+
     private static void Write(string level, string message)
     {
         // 只取一次当前时间，避免跨零点时文件名与行内时间戳不一致

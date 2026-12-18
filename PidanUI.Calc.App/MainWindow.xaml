@@ -40,6 +40,10 @@
                 <MenuItem x:Name="InputModeMenuItem" Header="输入值模式" IsCheckable="True" Click="InputModeMenu_Click" />
                 <MenuItem x:Name="ScientificModeMenuItem" Header="科学计算模式" IsCheckable="True" Click="ScientificModeMenu_Click" />
             </MenuItem>
+            <!-- 帮助：手动打开错误报告（含近期错误与日志目录），反馈问题时直接复制文本 -->
+            <MenuItem Header="帮助(_H)" Foreground="Black">
+                <MenuItem Header="错误报告(_R)..." Click="ErrorReportMenu_Click" />
+            </MenuItem>
         </Menu>
 
         <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
