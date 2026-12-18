@@ -18,6 +18,10 @@ type CalculatorEngine() =
     let mutable angleUnit = AngleUnit.Degree
     let mutable decimalPlaces = 2
     let mutable errorMessage = ""
+    /// 上一次结算用到的运算符与右操作数。连按等号时按它重复运算（5 + 3 = 得 8，再按 = 得 11），
+    /// 任何新的数字 / 小数点 / 运算符 / 科学函数 / 清除都会作废它。
+    let mutable repeatOperator = ArithmeticOperator.None
+    let mutable repeatOperand = 0.0
     /// 错误态标志。display 只是它的呈现，"Error" 这个字符串不再承担状态语义：
     /// 所有错误经由 fail 进入、经由 leaveErrorState / resetToInitial 离开，
     /// 因此 hasError = true 与 display = "Error" 始终一一对应。
@@ -64,12 +68,15 @@ type CalculatorEngine() =
 
     /// 是否需要改用科学计数法：达到大数阈值，或按当前小数位显示会变成 0 的极小非零数。
     /// 小数端用 10^-小数位 作阈值，避免 1.23e-6 这类值被格式化成 0.00 而丢失信息。
+    /// 0 位小数时这个阈值会退化成 1，0.4 也会被写成 4E-001——此时"保留小数"已不成立，
+    /// 关掉小数端的科学计数，让 0.4 老老实实显示成 0。
     let shouldUseScientific (value: float) =
         let magnitude = Math.Abs value
         let smallThreshold = Math.Pow(10.0, -float decimalPlaces)
         useScientificNotation
         && value <> 0.0
-        && (magnitude >= scientificThreshold || magnitude < smallThreshold)
+        && (magnitude >= scientificThreshold
+            || (decimalPlaces >= 1 && magnitude < smallThreshold))
 
     /// 按显示配置格式化结果。非有限数由 showResult 拦截，这里的 Error 分支只作兜底，
     /// 正常流程下不会产生"没有错误态的 Error 显示"。
@@ -123,6 +130,15 @@ type CalculatorEngine() =
     let valueText (value: float) =
         normalizeNegativeZero (value.ToString("G15", invariant))
 
+    /// 作废"连按等号重复上次运算"的记忆。
+    let clearRepeat () = repeatOperator <- ArithmeticOperator.None
+
+    /// 显示配置变更后重排当前显示：只重排引擎自己算出的结果（持有精确值），
+    /// 用户正在逐位敲的操作数保持原样，否则改一次设置就会把 typed 的输入抹掉。
+    let reformatDisplay () =
+        if not hasError && hasExactDisplay then
+            display <- formatResult exactDisplay
+
     /// 进入错误态：显示 Error、记录原因、作废当前运算链。
     /// 之后的数字 / 小数点 / 运算符都会把错误态当作"尚未输入操作数"重新开始。
     let fail (message: string) =
@@ -135,6 +151,7 @@ type CalculatorEngine() =
         // 错误态作废当前运算链：累加器与待定运算符一并复位，避免后续运算沿用旧值
         accumulator <- 0.0
         pendingOperator <- ArithmeticOperator.None
+        clearRepeat ()
         expressionTokens.Clear()
 
     /// 清除错误标记与原因，不改动显示。数字 / 小数点这类"用新输入顶掉错误"的操作走这里。
@@ -150,6 +167,7 @@ type CalculatorEngine() =
         accumulator <- 0.0
         pendingOperator <- ArithmeticOperator.None
         awaitingOperand <- true
+        clearRepeat ()
         clearDisplayValue ()
         expressionTokens.Clear()
 
@@ -286,6 +304,15 @@ type CalculatorEngine() =
         elif not (display.Contains(".")) then
             expressionTokens.[count - 1] <- expressionTokens.[count - 1] + "."
 
+    /// 显示里的数字个数。位数上限只数数字，不数负号、小数点与格式符，
+    /// 否则在 15 位后按一次小数点就能把上限顶到 16 位（显示成 "...345." 且再无数字可输入）。
+    let digitCount (text: string) =
+        let mutable count = 0
+        for c in text do
+            if c >= '0' && c <= '9' then
+                count <- count + 1
+        count
+
     // ==== 对外只读状态
 
     /// 供 C# 订阅：每当一条历史被记录时触发（用于日志/存档持久化）。
@@ -309,8 +336,10 @@ type CalculatorEngine() =
     // ==== 配置接口 // 设置窗口注入
 
     member this.SetDecimalPlaces(value: int) =
-        // 配置注入只改显示参数，不碰计算状态，也不进入或离开错误态
+        // 配置注入只改显示参数，不碰计算状态，也不进入或离开错误态；
+        // 但已经显示出来的结果要按新位数重排，否则改完设置屏幕上还是旧精度。
         decimalPlaces <- max 0 (min 10 value)
+        reformatDisplay ()
 
     member this.SetAngleUnit(unit: AngleUnit) =
         angleUnit <- unit
@@ -321,6 +350,7 @@ type CalculatorEngine() =
         useScientificNotation <- scientific
         scientificThreshold <- 1e6
         precisionStrategy <- strategy
+        reformatDisplay ()
 
     member this.SetHistoryLimit(value: int) =
         historyLimit <- max 1 (min 500 value)
@@ -344,10 +374,12 @@ type CalculatorEngine() =
             if wasError then
                 leaveErrorState ()
                 expressionTokens.Clear()
+            clearRepeat ()
             let text = string digit
             let isReset = wasError || awaitingOperand || display = "0"
-            // 达到位数上限时忽略后续输入，避免超长串与 O(n²) 拼接开销
-            if isReset || display.Length < maxInputLength then
+            // 达到位数上限时忽略后续输入，避免超长串与 O(n²) 拼接开销。
+            // 只数数字：显示里的负号 / 小数点 / 千位分隔符不占位数。
+            if isReset || digitCount display < maxInputLength then
                 appendDigit text
                 display <- if isReset then text else display + text
                 awaitingOperand <- false
@@ -360,13 +392,17 @@ type CalculatorEngine() =
         if wasError then
             leaveErrorState ()
             expressionTokens.Clear()
-        appendDecimalPoint ()
-        if wasError || awaitingOperand then
-            display <- "0."
-        elif not (display.Contains(".")) then
-            display <- display + "."
-        awaitingOperand <- false
-        clearDisplayValue ()
+        clearRepeat ()
+        let startsNewOperand = wasError || awaitingOperand
+        // 数字已经到上限时不再补小数点：那只会留下一个点不到任何数字的尾巴
+        if startsNewOperand || digitCount display < maxInputLength then
+            appendDecimalPoint ()
+            if startsNewOperand then
+                display <- "0."
+            elif not (display.Contains(".")) then
+                display <- display + "."
+            awaitingOperand <- false
+            clearDisplayValue ()
 
     // ==== 四则运算
 
@@ -375,6 +411,9 @@ type CalculatorEngine() =
         // 而不是把 "Error" 解析成 0 继续算。
         if hasError then
             resetToInitial ()
+
+        // 按运算符即开新一段运算，上一段的"连按等号重复"到此为止
+        clearRepeat ()
 
         // 连续按下运算符时先结算上一段，保证 a+b+c 能正确累计；token 链保留完整表达式。
         if pendingOperator <> ArithmeticOperator.None && not awaitingOperand then
@@ -423,7 +462,8 @@ type CalculatorEngine() =
                     0.0
                 else
                     currentValue ()
-            match applyBinary accumulator current pendingOperator with
+            let operator = pendingOperator
+            match applyBinary accumulator current operator with
             | Ok result ->
                 // Expression 只保存纯表达式，"=" 由界面展示层统一拼接，避免重复。
                 let expression = joinExpression ()
@@ -435,9 +475,31 @@ type CalculatorEngine() =
                     recordHistory expression display
                     // 新起点用真实结果，而不是四舍五入后的显示文本，避免下一段运算接着丢精度
                     restartExpressionWith (valueText result)
+                    // 记下这一段运算，连按等号时重复它
+                    repeatOperator <- operator
+                    repeatOperand <- current
             | Error message ->
                 fail message
                 pendingOperator <- ArithmeticOperator.None
+                awaitingOperand <- true
+        elif repeatOperator <> ArithmeticOperator.None then
+            // 连按等号：重复上一次的运算（5 + 3 = 得 8，再按 = 得 8 + 3 = 11）。
+            // 表达式按"当前值 运算符 右操作数"重建，记录与结果始终自洽。
+            expressionTokens.Clear()
+            expressionTokens.Add(valueText accumulator)
+            expressionTokens.Add(operatorSymbol repeatOperator)
+            expressionTokens.Add(valueText repeatOperand)
+            let expression = joinExpression ()
+            match applyBinary accumulator repeatOperand repeatOperator with
+            | Ok result ->
+                awaitingOperand <- true
+                showResult result
+                if not hasError then
+                    accumulator <- result
+                    recordHistory expression display
+                    restartExpressionWith (valueText result)
+            | Error message ->
+                fail message
                 awaitingOperand <- true
         else
             // 无运算符时按等号也要套用当前显示格式，让千位/科学计数对直接输入的数字生效。
@@ -454,6 +516,8 @@ type CalculatorEngine() =
     member this.Clear() = resetToInitial ()
 
     member this.Backspace() =
+        // 退格是"重新编辑操作数"，上一段的重复运算不再成立
+        clearRepeat ()
         if hasError then
             // 错误态下没有可删的字符：按退格等于清除错误，回到初始状态
             resetToInitial ()
@@ -491,6 +555,8 @@ type CalculatorEngine() =
 
     /// 科学函数的计算与历史记录。调用前须确保不处于错误态。
     member private this.ApplyScientificCore(fn: ScientificFunction) =
+        // 科学函数改写当前操作数，上一段的重复运算不再成立
+        clearRepeat ()
         let value = currentValue ()
         // 记录里要写的是参与运算的那个值：用户敲的文本原样保留（"5"、"2.5"），
         // 引擎算出的值则写成精确文本，不能被显示位数抹掉（√2 的记录要能读回 2.00）。
