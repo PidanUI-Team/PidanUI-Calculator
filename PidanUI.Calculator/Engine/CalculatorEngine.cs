@@ -198,6 +198,7 @@ public sealed class CalculatorEngine
     // ==== 四则运算
 
     /// <summary>按下四则运算符。</summary>
+    /// <exception cref="CalculationException">结算上一段运算时除零或溢出。</exception>
     public void SetOperator(ArithmeticOperator op)
     {
         // 错误态视为"尚未输入操作数"：没有可用操作数，直接复位到初始状态再开始新表达式，
@@ -216,12 +217,11 @@ public sealed class CalculatorEngine
             string? error = ApplyBinary(_accumulator, CurrentValue(), _pendingOperator, out double result);
             if (error is null)
             {
-                // 溢出等非有限结果同样按"未输入操作数"处理：复位成初始状态后把错误抛给调用方，
-                // 让下一次输入从干净的 0 重新开始。
+                // 溢出等非有限结果：和除零一样进错误态再抛给调用方，
+                // 而不是悄悄把显示清成 0 让用户以为上一次运算没发生过。
                 if (!double.IsFinite(result))
                 {
-                    ResetToInitial();
-                    throw new CalculationException(OutOfRangeMessage);
+                    throw EnterError(OutOfRangeMessage);
                 }
 
                 _accumulator = result;
@@ -229,9 +229,9 @@ public sealed class CalculatorEngine
             }
             else
             {
-                // 结算中途失败：先复位成初始状态，避免复位后仍往后追加运算符而写出 "+ 5" 这类没有前项的表达式。
-                ResetToInitial();
-                throw new CalculationException(error);
+                // 结算中途失败（如 5 ÷ 0 +）：进入错误态并抛出。EnterError 已作废运算链，
+                // 不会在复位后仍往后追加运算符而写出 "+ 5" 这类没有前项的表达式。
+                throw EnterError(error);
             }
         }
         else if (_pendingOperator == ArithmeticOperator.None)
@@ -268,6 +268,7 @@ public sealed class CalculatorEngine
     }
 
     /// <summary>按下等号。</summary>
+    /// <exception cref="CalculationException">除数为 0 或结果溢出。</exception>
     public void Equals()
     {
         // 错误态下等号无意义：保持 Error 与原因，等用户清除或输入新数字
@@ -409,6 +410,7 @@ public sealed class CalculatorEngine
 
     /// <summary>科学函数。三角函数在角度模式下先转弧度，与原 CalcFix.vb 行为一致。
     /// 结果作为当前操作数：已有待执行运算时只替换右操作数，不打断运算链。</summary>
+    /// <exception cref="CalculationException">函数在这些位置无定义（tan/cot/csc/sec）或输入超出定义域（负数开方、阶乘越界）。</exception>
     public void ApplyScientific(ScientificFunction function)
     {
         // 错误态视为"尚未输入操作数"：没有可作用的值，保持错误显示与原因，不计算也不写历史。
