@@ -312,11 +312,11 @@ public partial class MainWindow : Window
             Key.D8 or Key.NumPad8 => () => _engine.InputDigit('8'),
             Key.D9 or Key.NumPad9 => () => _engine.InputDigit('9'),
             Key.OemPeriod or Key.Decimal => _engine.InputDecimalPoint,
-            Key.Add or Key.OemPlus => () => _engine.SetOperator(ArithmeticOperator.Add),
+            Key.Add => () => _engine.SetOperator(ArithmeticOperator.Add),
             Key.Subtract or Key.OemMinus => () => _engine.SetOperator(ArithmeticOperator.Subtract),
             Key.Multiply => () => _engine.SetOperator(ArithmeticOperator.Multiply),
             Key.Divide => () => _engine.SetOperator(ArithmeticOperator.Divide),
-            Key.Enter => _engine.Equals,
+            Key.Enter or Key.OemPlus => _engine.Equals,
             // 清除(Delete/Esc)与退格(Backspace)由窗口 InputBindings 走命令，不再在此直接绑定
             _ => null
         };
