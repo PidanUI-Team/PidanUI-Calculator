@@ -233,7 +233,7 @@ internal sealed class SettingsViewModel : ObservableObject
     /// <summary>关于页的技术与工程信息，一行一条。</summary>
     public IReadOnlyList<string> AboutFacts { get; } =
     [
-        "技术栈：.NET 10 + C# + WPF（x64，单文件绿色部署，不写注册表）",
+        "技术栈：.NET 10 + C# + WPF（x64，框架依赖发布，不写注册表）",
         "计算引擎：PidanUI.Calculator.Engine，无界面依赖的状态机，界面只做按键映射",
         "界面结构：MVVM，按键与菜单统一走命令绑定，代码后置只留键盘转发与窗口行为",
         "数据落盘：config.json 保存设置，Logs 与 Histories 按天记录，均在 exe 同目录",
