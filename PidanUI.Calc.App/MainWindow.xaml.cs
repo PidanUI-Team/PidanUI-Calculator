@@ -313,6 +313,8 @@ public partial class MainWindow : Window
             Key.D9 or Key.NumPad9 => () => _engine.InputDigit('9'),
             Key.OemPeriod or Key.Decimal => _engine.InputDecimalPoint,
             Key.Add => () => _engine.SetOperator(ArithmeticOperator.Add),
+            Key.OemPlus when Keyboard.IsKeyDown(Key.LeftShift) || Keyboard.IsKeyDown(Key.RightShift) =>
+                () => _engine.SetOperator(ArithmeticOperator.Add),
             Key.Subtract or Key.OemMinus => () => _engine.SetOperator(ArithmeticOperator.Subtract),
             Key.Multiply => () => _engine.SetOperator(ArithmeticOperator.Multiply),
             Key.Divide => () => _engine.SetOperator(ArithmeticOperator.Divide),
