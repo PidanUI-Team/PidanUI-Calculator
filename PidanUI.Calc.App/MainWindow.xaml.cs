@@ -266,7 +266,12 @@ public partial class MainWindow : Window
     private void SwitchAngleButton_Click(object sender, RoutedEventArgs e)
     {
         _engine.ToggleAngleUnit();
+        // 屏幕上的切换就是用户的最终选择：立刻写回设置并落盘。
+        // 否则打开设置窗口再"取消"时，ApplySettingsToEngine 会用旧设置把这次切换抹掉。
+        _settings.AngleUnit = _engine.AngleUnit;
+        SettingsService.Save(_settings);
         SyncDisplay();
+        LogService.Info($"角度单位切换为{(_engine.AngleUnit == AngleUnit.Degree ? "角度制" : "弧度制")}。");
     }
 
     // ==== 模式切换 // 输入值 / 科学计算
@@ -335,12 +340,17 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
-        if (_settings.RememberPosition)
+        // 只记"用户看得见的位置"：窗口最小化时 Left/Top 会变成 -32000 之类的哨兵值，
+        // 直接存下来会让下次启动把窗口放到屏幕外。最小化退出时保留上一次记住的位置。
+        if (_settings.RememberPosition
+            && WindowState == WindowState.Normal
+            && IsOnAnyScreen(Left, Top))
         {
             _settings.WindowLeft = Left;
             _settings.WindowTop = Top;
             SettingsService.Save(_settings);
         }
+
         base.OnClosing(e);
     }
 

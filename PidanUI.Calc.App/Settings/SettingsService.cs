@@ -59,17 +59,60 @@ internal static class SettingsService
         }
     }
 
-    /// <summary>把设置写入 config.json。写入失败（如只读目录）时忽略，不影响运行。</summary>
+    /// <summary>
+    /// 把设置写入 config.json。先写临时文件再整体替换，避免写到一半断电 / 崩溃
+    /// 留下半个 JSON（下次启动会被判为损坏并重置，用户设置全丢）。
+    /// 写入失败（如只读目录）时忽略，不影响运行。
+    /// </summary>
     public static void Save(AppSettings settings)
     {
+        string tempPath = ConfigPath + ".tmp";
         try
         {
             string json = JsonSerializer.Serialize(settings, Options);
-            File.WriteAllText(ConfigPath, json);
+            File.WriteAllText(tempPath, json);
+
+            if (File.Exists(ConfigPath))
+            {
+                // File.Replace 是原子替换；个别文件系统不支持时退回覆盖式 Move
+                try
+                {
+                    File.Replace(tempPath, ConfigPath, destinationBackupFileName: null);
+                }
+                catch (IOException)
+                {
+                    File.Move(tempPath, ConfigPath, overwrite: true);
+                }
+                catch (PlatformNotSupportedException)
+                {
+                    File.Move(tempPath, ConfigPath, overwrite: true);
+                }
+            }
+            else
+            {
+                File.Move(tempPath, ConfigPath);
+            }
         }
         catch
         {
-            // 写入失败不阻断应用；下次仍在内存中沿用当前设置。
+            // 写入失败不阻断应用；下次仍在内存中沿用当前设置。顺手清掉可能残留的临时文件。
+            TryDelete(tempPath);
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "临时文件清理失败不影响任何功能。")]
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // 忽略
         }
     }
 }
