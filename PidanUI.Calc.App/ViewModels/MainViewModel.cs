@@ -283,13 +283,18 @@ internal sealed class MainViewModel : ObservableObject
 
     private void SetMode(bool inputMode)
     {
-        if (_isInputMode == inputMode)
-        {
-            return;
-        }
-
+        bool changed = _isInputMode != inputMode;
         IsInputMode = inputMode;
-        LogService.Info($"切换到{ModeName(inputMode)}模式。");
+
+        // 菜单项点了会自己切换勾选状态，即使没换模式（点的就是当前模式）也要把绑定值重新推回去，
+        // 否则勾选会和实际面板对不上。
+        OnPropertyChanged(nameof(IsInputMode));
+        OnPropertyChanged(nameof(IsScientificMode));
+
+        if (changed)
+        {
+            LogService.Info($"切换到{ModeName(inputMode)}模式。");
+        }
     }
 
     private static string ModeName(bool inputMode) => inputMode ? "输入值" : "科学计算";
