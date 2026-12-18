@@ -173,7 +173,7 @@ dotnet build PidanUI-Calculator.slnx
 dotnet run --project PidanUI.Calculator/PidanUI.Calculator.csproj
 ```
 
-构建产物为 `PidanUI.Calculator/bin/<Configuration>/net10.0-windows/PidanUI_Calculator.exe`。首次启动会在 exe 同目录生成默认 `config.json`，运行过程中生成 `Logs/` 与 `Histories/` 目录。构建产物（`bin/`、`obj/`）与运行生成的日志、历史均已被 `.gitignore` 排除。
+构建产物为 `PidanUI.Calculator/bin/<Configuration>/net10.0-windows/PidanUI_Calculator.exe` 及程序依赖文件。首次启动会在 exe 同目录生成默认 `config.json`，运行过程中生成 `Logs/` 与 `Histories/` 目录。构建产物（`bin/`、`obj/`）与运行生成的日志、历史均已被 `.gitignore` 排除。
 
 ## 许可
 
