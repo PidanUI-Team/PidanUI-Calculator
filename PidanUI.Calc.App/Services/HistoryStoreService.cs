@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using PidanUI.Calc.Core;
 
@@ -66,7 +67,7 @@ internal static class HistoryStoreService
             foreach (string file in files)
             {
                 List<ArchivedEntry> entries = [];
-                foreach (string line in File.ReadLines(file))
+                foreach (string line in ReadLinesShared(file))
                 {
                     if (string.IsNullOrWhiteSpace(line))
                     {
@@ -97,6 +98,32 @@ internal static class HistoryStoreService
             // 读取失败返回已读到的部分，不打断设置界面
         }
         return groups;
+    }
+
+    /// <summary>在后台线程读取全部历史，界面线程只等结果（历史页不再同步读盘）。</summary>
+    public static Task<IReadOnlyList<DailyHistory>> LoadAllAsync() => Task.Run(LoadAll);
+
+    /// <summary>
+    /// 以共享读方式逐行读一个存档：写队列此刻可能还开着同一个文件的写句柄，
+    /// 独占读会直接 IOException。缓冲刷盘是按整行写入的，万一读到半行，
+    /// JSON 解析会失败并被上面的 catch 跳过，不会污染当天其它记录。
+    /// </summary>
+    private static IEnumerable<string> ReadLinesShared(string path)
+    {
+        using FileStream stream = new(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete,
+            bufferSize: 4096,
+            FileOptions.SequentialScan);
+        using StreamReader reader = new(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
+        {
+            yield return line;
+        }
     }
 
     /// <summary>存档目录里是否还有历史文件（关闭"记录历史"前判断要不要提示会一并删除）。</summary>
