@@ -332,6 +332,7 @@
                 <StackPanel>
                     <TextBlock Text="关于" Foreground="White" FontSize="17" FontWeight="Bold" Margin="0,0,0,14" />
                     <TextBlock Text="{Binding AboutTitle}" Foreground="#FFFFD066" FontSize="15" FontWeight="Bold" />
+                    <TextBlock Text="{Binding AboutVersionDetail}" Foreground="#FFB9B9C6" FontSize="11" Margin="0,4,0,0" />
                     <TextBlock Margin="0,10,0,16" Foreground="#FFE6E6EE" FontSize="12" LineHeight="19" TextWrapping="Wrap"
                                Text="本项目是 BSOD-MEMZ 的 EggyUI 计算器（易语言版）彻底重构而来：不是把原版逐句翻译成另一种语言，而是把原本散落在全局变量和界面事件里的计算逻辑，重写成一份不依赖界面、可独立验证的引擎，再按 PidanUI 的工程规范重建界面、设置、日志与历史存档。" />
 

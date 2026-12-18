@@ -19,6 +19,12 @@ internal static class AppConstants
     /// <summary>项目源码仓库地址，关于页的「查看项目源代码」按钮用它。</summary>
     public const string RepositoryUrl = "https://github.com/PidanUI-Team/PidanUI-Calculator";
 
+    /// <summary>
+    /// 当前发布版本号（对应分支 feat/v1.0-rc1），关于页显示它。
+    /// 与程序集版本分开：程序集版本由 csproj 决定（1.0.0.1），这里表示对外发布的版本。
+    /// </summary>
+    public const string ReleaseVersion = "1.0-rc1";
+
     /// <summary>设置文件名，位于可执行文件同目录。</summary>
     public const string ConfigFileName = "config.json";
 

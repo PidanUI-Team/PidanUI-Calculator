@@ -224,8 +224,11 @@ internal sealed class SettingsViewModel : ObservableObject
 
     // ==== 关于页 // 只读信息，说明这个计算器从哪来
 
-    /// <summary>应用名 + 版本，显示在关于页顶部。</summary>
-    public string AboutTitle => $"{AppConstants.AppName} {AppConstants.ProgramVersion}";
+    /// <summary>应用名 + 对外发布版本（AppConstants.ReleaseVersion），显示在关于页顶部。</summary>
+    public string AboutTitle => $"{AppConstants.AppName} {AppConstants.ReleaseVersion}";
+
+    /// <summary>关于页第二行：程序集版本，和发布版本分开标，方便对着反馈定位构建。</summary>
+    public string AboutVersionDetail => $"程序集版本 {AppConstants.ProgramVersion}";
 
     /// <summary>关于页的技术与工程信息，一行一条。</summary>
     public IReadOnlyList<string> AboutFacts { get; } =
