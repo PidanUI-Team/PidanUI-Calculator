@@ -13,6 +13,12 @@ namespace PidanUI.Calc.App.Services;
 /// </summary>
 internal static class FileWriteQueue
 {
+    /// <summary>
+    /// 不带 BOM 的 UTF-8。用 Encoding.UTF8 时 AppendAllText 会在新建文件时写入 EF BB BF，
+    /// 日志与历史存档开头就会多三个字节，用普通文本工具看是一个乱码字符。
+    /// </summary>
+    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
     /// <summary>待写入的条目，无界队列；单线程消费保证同一天内的行序与调用顺序一致。</summary>
     private static readonly BlockingCollection<Entry> Pending = new();
 
@@ -75,7 +81,7 @@ internal static class FileWriteQueue
                 {
                     Directory.CreateDirectory(directory);
                 }
-                File.AppendAllText(entry.Path, entry.Text, Encoding.UTF8);
+                File.AppendAllText(entry.Path, entry.Text, Utf8NoBom);
             }
             catch
             {
