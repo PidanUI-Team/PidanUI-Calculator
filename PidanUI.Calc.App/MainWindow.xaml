@@ -8,19 +8,11 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource ShellBrush}">
-    <!-- 编辑命令：菜单项与键盘快捷键共用同一执行入口 -->
-    <Window.CommandBindings>
-        <CommandBinding Command="{x:Static local:MainWindow.ClearCommand}" Executed="ClearMenu_Executed" />
-        <CommandBinding Command="{x:Static local:MainWindow.BackspaceCommand}" Executed="BackspaceMenu_Executed" />
-    </Window.CommandBindings>
-    <Window.InputBindings>
-        <KeyBinding Key="Delete" Command="{x:Static local:MainWindow.ClearCommand}" />
-        <KeyBinding Key="Escape" Command="{x:Static local:MainWindow.ClearCommand}" />
-        <KeyBinding Key="Back" Command="{x:Static local:MainWindow.BackspaceCommand}" />
-    </Window.InputBindings>
     <!--
+        视图只做绑定：按键走 ViewModel 命令（CommandParameter 是键面文本），
+        编辑命令（清除/退格）同时提供给菜单与快捷键，键盘由 MainWindow.OnKeyDown 转给 ViewModel。
         设计画布宽 485，与 Calc.Designer.vb 的 ClientSize 一致。
-        高度随模式变化（输入值 370 / 科学 310），由代码设置 DesignCanvas.Height 与底行的 Canvas.Top；
+        高度随模式变化（输入值 370 / 科学 310），绑到 ViewModel 的 CanvasHeight / ActionRowTop；
         Window 用 SizeToContent=Height 自适应，Viewbox 等比缩放只受宽度约束，控件大小不变。
         两套键盘共用同一套网格（行距 55、键高 40、键宽 80），科学三行与数字键盘前三行对齐。
     -->
@@ -28,26 +20,28 @@
         <!-- ==== 菜单栏：设置入口。用系统默认浅色菜单底 + 黑字，与深色主界面形成对比但文字清晰可读 -->
         <Menu DockPanel.Dock="Top" Background="#FFF0F0F0" Foreground="Black">
             <MenuItem Header="文件(_F)" Foreground="Black">
-                <MenuItem Header="设置(_S)..." Click="OpenSettings_Click" />
+                <MenuItem Header="设置(_S)..." Command="{Binding OpenSettingsCommand}" />
                 <Separator />
-                <MenuItem Header="退出(_X)" Click="Exit_Click" />
+                <MenuItem Header="退出(_X)" Command="{Binding ExitCommand}" />
             </MenuItem>
             <MenuItem Header="编辑(_E)" Foreground="Black">
-                <MenuItem Header="清除" Command="{x:Static local:MainWindow.ClearCommand}" InputGestureText="Del" />
-                <MenuItem Header="退格" Command="{x:Static local:MainWindow.BackspaceCommand}" InputGestureText="Backspace" />
+                <MenuItem Header="清除" Command="{Binding ClearCommand}" InputGestureText="Del" />
+                <MenuItem Header="退格" Command="{Binding BackspaceCommand}" InputGestureText="Backspace" />
             </MenuItem>
             <MenuItem Header="查看(_V)" Foreground="Black">
-                <MenuItem x:Name="InputModeMenuItem" Header="输入值模式" IsCheckable="True" Click="InputModeMenu_Click" />
-                <MenuItem x:Name="ScientificModeMenuItem" Header="科学计算模式" IsCheckable="True" Click="ScientificModeMenu_Click" />
+                <MenuItem Header="输入值模式" IsCheckable="True" IsChecked="{Binding IsInputMode, Mode=OneWay}"
+                          Command="{Binding SwitchToInputModeCommand}" />
+                <MenuItem Header="科学计算模式" IsCheckable="True" IsChecked="{Binding IsScientificMode, Mode=OneWay}"
+                          Command="{Binding SwitchToScientificModeCommand}" />
             </MenuItem>
             <!-- 帮助：手动打开错误报告（含近期错误与日志目录），反馈问题时直接复制文本 -->
             <MenuItem Header="帮助(_H)" Foreground="Black">
-                <MenuItem Header="错误报告(_R)..." Click="ErrorReportMenu_Click" />
+                <MenuItem Header="错误报告(_R)..." Command="{Binding ShowErrorReportCommand}" />
             </MenuItem>
         </Menu>
 
         <Viewbox Stretch="Uniform" StretchDirection="Both" Margin="6">
-        <Canvas x:Name="DesignCanvas" Width="485" Height="370" ClipToBounds="True" Background="{StaticResource ShellBrush}">
+        <Canvas x:Name="DesignCanvas" Width="485" Height="{Binding CanvasHeight}" ClipToBounds="True" Background="{StaticResource ShellBrush}">
 
             <!-- ==== 显示区 Panel1 (16,8) 384x72 -->
             <Border Canvas.Left="16" Canvas.Top="8" Width="384" Height="72" Background="{StaticResource DisplayFrameBrush}" />
@@ -55,45 +49,45 @@
             <TextBlock x:Name="DisplayText" Canvas.Left="36" Canvas.Top="24" Width="343" Height="37"
                        Foreground="White"
                        FontFamily="Impact" FontSize="24" TextAlignment="Right" VerticalAlignment="Center"
-                       Padding="0,0,8,0" Text="0" />
+                       Padding="0,0,8,0" Text="{Binding Display}" />
 
             <!-- ==== 侧栏 Panel2 (420,0) 64x370 -->
             <Border Canvas.Left="420" Canvas.Top="0" Width="64" Height="370" Background="{StaticResource SidebarBrush}" />
-            <!-- 输入值模式：显示数字键盘并放宽画布，自身图标切到选中态 -->
+            <!-- 输入值模式：显示数字键盘并放宽画布，自身图标切到选中态（图标来源由 ViewModel 给出） -->
             <Button x:Name="BtnInputvaluemode" Canvas.Left="420" Canvas.Top="8" Width="64" Height="64"
-                    Style="{StaticResource IconKey}" Tag="pack://application:,,,/Assets/2.png" Click="ModeButton_Click" />
+                    Style="{StaticResource IconKey}" Tag="{Binding InputIcon}" Command="{Binding SwitchToInputModeCommand}" />
             <!-- 科学计算模式：换为科学面板并缩短画布，自身图标切到选中态 -->
             <Button x:Name="BtnScientificcomputingmode" Canvas.Left="420" Canvas.Top="80" Width="64" Height="64"
-                    Style="{StaticResource IconKey}" Tag="pack://application:,,,/Assets/3.png" Click="ModeButton_Click" />
+                    Style="{StaticResource IconKey}" Tag="{Binding ScientificIcon}" Command="{Binding SwitchToScientificModeCommand}" />
 
             <!-- ==== 数字键盘（输入值模式可见） -->
-            <Canvas x:Name="NumericPad">
+            <Canvas x:Name="NumericPad" Visibility="{Binding NumericPadVisibility}">
                 <!-- 第一行 y=90 -->
-                <Button x:Name="num1" Canvas.Left="24" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="1" Click="DigitButton_Click" />
-                <Button x:Name="num2" Canvas.Left="120" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="2" Click="DigitButton_Click" />
-                <Button x:Name="num3" Canvas.Left="216" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="3" Click="DigitButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="1" Command="{Binding DigitCommand}" CommandParameter="1" />
+                <Button Canvas.Left="120" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="2" Command="{Binding DigitCommand}" CommandParameter="2" />
+                <Button Canvas.Left="216" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="3" Command="{Binding DigitCommand}" CommandParameter="3" />
                 <!-- 加法运算符 -->
-                <Button x:Name="btnAdd" Canvas.Left="312" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="+" Click="OperatorButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="+" Command="{Binding OperatorCommand}" CommandParameter="+" />
                 <!-- 第二行 y=145 -->
-                <Button x:Name="num4" Canvas.Left="24" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="4" Click="DigitButton_Click" />
-                <Button x:Name="num5" Canvas.Left="120" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="5" Click="DigitButton_Click" />
-                <Button x:Name="num6" Canvas.Left="216" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="6" Click="DigitButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="4" Command="{Binding DigitCommand}" CommandParameter="4" />
+                <Button Canvas.Left="120" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="5" Command="{Binding DigitCommand}" CommandParameter="5" />
+                <Button Canvas.Left="216" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="6" Command="{Binding DigitCommand}" CommandParameter="6" />
                 <!-- 减法运算符：原设计无一元负号键，- 一律作二元减运算 -->
-                <Button x:Name="btnSub" Canvas.Left="312" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="-" Click="OperatorButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="-" Command="{Binding OperatorCommand}" CommandParameter="-" />
                 <!-- 第三行 y=200 -->
-                <Button x:Name="num7" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="7" Click="DigitButton_Click" />
-                <Button x:Name="num8" Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="8" Click="DigitButton_Click" />
-                <Button x:Name="num9" Canvas.Left="216" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="9" Click="DigitButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="7" Command="{Binding DigitCommand}" CommandParameter="7" />
+                <Button Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="8" Command="{Binding DigitCommand}" CommandParameter="8" />
+                <Button Canvas.Left="216" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="9" Command="{Binding DigitCommand}" CommandParameter="9" />
                 <!-- 乘法运算符 -->
-                <Button x:Name="btnMulti" Canvas.Left="312" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="×" Click="OperatorButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="×" Command="{Binding OperatorCommand}" CommandParameter="×" />
                 <!-- 第四行 y=255 -->
                 <!-- 设置入口：打开设置窗口（原 Set 键改为设置入口） -->
-                <Button x:Name="btnSet" Canvas.Left="24" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Set" Click="OpenSettings_Click" />
-                <Button x:Name="num0" Canvas.Left="120" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="0" Click="DigitButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Set" Command="{Binding OpenSettingsCommand}" />
+                <Button Canvas.Left="120" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="0" Command="{Binding DigitCommand}" CommandParameter="0" />
                 <!-- 小数点：单独处理，同一数值内只允许输入一个小数点 -->
-                <Button x:Name="numdot" Canvas.Left="216" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="." Click="DotButton_Click" />
+                <Button Canvas.Left="216" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="." Command="{Binding DecimalPointCommand}" />
                 <!-- 除法运算符：除数为 0 时引擎返回 Error -->
-                <Button x:Name="btnDivide" Canvas.Left="312" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="÷" Click="OperatorButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="255" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="÷" Command="{Binding OperatorCommand}" CommandParameter="÷" />
             </Canvas>
 
             <!--
@@ -102,33 +96,33 @@
                 行距 55、键高 40，三行分别落在 y = 90 / 145 / 200，与输入值模式的数字键逐行对齐。
             -->
             <Canvas x:Name="ScientificPanel" Canvas.Left="0" Canvas.Top="0" Width="420" Height="370"
-                    Visibility="Collapsed">
+                    Visibility="{Binding ScientificPanelVisibility}">
                 <!-- 第一行 y=90（对齐数字键第一行） -->
                 <!-- 正弦：角度模式下引擎先转为弧度再计算 -->
-                <Button x:Name="btnSin" Canvas.Left="24" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sin" Click="ScientificButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sin" Command="{Binding ScientificCommand}" CommandParameter="sin" />
                 <!-- 余弦：角度模式下引擎先转为弧度再计算 -->
-                <Button x:Name="btnCos" Canvas.Left="120" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cos" Click="ScientificButton_Click" />
+                <Button Canvas.Left="120" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cos" Command="{Binding ScientificCommand}" CommandParameter="cos" />
                 <!-- 正切：角度 90+k*180° / 弧度 π/2+k*π 无定义时引擎直接返回 Error -->
-                <Button x:Name="btnTan" Canvas.Left="216" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="tan" Click="ScientificButton_Click" />
+                <Button Canvas.Left="216" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="tan" Command="{Binding ScientificCommand}" CommandParameter="tan" />
                 <!-- 余切 cot：角度模式下引擎先转为弧度再计算，sin=0 的角度返回 Error -->
-                <Button x:Name="btnCot" Canvas.Left="312" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Click="ScientificButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="90" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="cot" Command="{Binding ScientificCommand}" CommandParameter="cot" />
                 <!-- 第二行 y=145（对齐数字键第二行） -->
                 <!-- 余割 csc=1/sin：sin=0 的角度无定义，返回 Error -->
-                <Button x:Name="btnCsc" Canvas.Left="24" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="csc" Click="ScientificButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="csc" Command="{Binding ScientificCommand}" CommandParameter="csc" />
                 <!-- 正割 sec=1/cos：cos=0 的角度无定义，返回 Error -->
-                <Button x:Name="btnSec" Canvas.Left="120" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sec" Click="ScientificButton_Click" />
+                <Button Canvas.Left="120" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="sec" Command="{Binding ScientificCommand}" CommandParameter="sec" />
                 <!-- 平方根：负数返回 Error -->
-                <Button x:Name="btnSqrn" Canvas.Left="216" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Click="ScientificButton_Click" />
+                <Button Canvas.Left="216" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="√" Command="{Binding ScientificCommand}" CommandParameter="√" />
                 <!-- 平方 -->
-                <Button x:Name="btnSqr" Canvas.Left="312" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Click="ScientificButton_Click" />
+                <Button Canvas.Left="312" Canvas.Top="145" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="x²" Command="{Binding ScientificCommand}" CommandParameter="x²" />
                 <!-- 第三行 y=200（对齐数字键第三行）。清除 / 退格 / 等号由下方共用的底行提供，
                      这里不再重复放一个 C，避免科学模式下出现两个功能完全相同的按键 -->
                 <!-- 角度/弧度切换：全面板唯一的模式切换键 -->
-                <Button x:Name="btnAngleMode" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="DEG" Click="SwitchAngleButton_Click" />
+                <Button x:Name="btnAngleMode" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="{Binding AngleLabel}" Command="{Binding ToggleAngleCommand}" />
                 <!-- 绝对值 |x| -->
-                <Button x:Name="btnAbs" Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Click="ScientificButton_Click" />
+                <Button Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Command="{Binding ScientificCommand}" CommandParameter="|x|" />
                 <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error；加宽以填满整行 -->
-                <Button x:Name="btnFactorial" Canvas.Left="216" Canvas.Top="200" Width="176" Height="40" Style="{StaticResource CalcKey}" Content="n!" Click="ScientificButton_Click" />
+                <Button Canvas.Left="216" Canvas.Top="200" Width="176" Height="40" Style="{StaticResource CalcKey}" Content="n!" Command="{Binding ScientificCommand}" CommandParameter="n!" />
             </Canvas>
 
             <!--
@@ -136,13 +130,13 @@
                 输入值模式在 y=310（数字键盘第四行之下），科学模式上移到 y=255（科学键第三行之下），
                 高度随之收缩——两模式都不再有被画布裁掉、看不见却仍能被 Tab 聚焦触发的按键。
             -->
-            <Canvas x:Name="ActionRow" Canvas.Left="0" Canvas.Top="310" Width="420" Height="40">
+            <Canvas x:Name="ActionRow" Canvas.Left="0" Canvas.Top="{Binding ActionRowTop}" Width="420" Height="40">
                 <!-- 清除 -->
-                <Button x:Name="btnClear" Canvas.Left="24" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Click="ClearButton_Click" />
+                <Button Canvas.Left="24" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="C" Command="{Binding ClearCommand}" />
                 <!-- 退格：删除显示末位 -->
-                <Button x:Name="btnBackSpace" Canvas.Left="120" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Bksp" Click="BackspaceButton_Click" />
+                <Button Canvas.Left="120" Canvas.Top="0" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="Bksp" Command="{Binding BackspaceCommand}" />
                 <!-- 等号：结算四则运算 -->
-                <Button x:Name="btnEquals" Canvas.Left="216" Canvas.Top="0" Width="176" Height="40" Style="{StaticResource EqualsKey}" Content="=" Click="EqualsButton_Click" />
+                <Button Canvas.Left="216" Canvas.Top="0" Width="176" Height="40" Style="{StaticResource EqualsKey}" Content="=" Command="{Binding EqualsCommand}" />
             </Canvas>
         </Canvas>
         </Viewbox>

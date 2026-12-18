@@ -37,6 +37,11 @@
             <Setter Property="FontSize" Value="18" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="BorderThickness" Value="0" />
+            <!--
+                键盘输入统一由窗口转给视图模型，按键本身不参与焦点：
+                否则点过某个键之后，回车/空格会再次触发那个键（点过 C 再按回车又清一次）。
+            -->
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Background" Value="{StaticResource KeyBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -69,6 +74,7 @@
         <!-- ==== 侧栏图标键：只显示原图标，不带按钮底图 -->
         <!-- Tag 存的是字符串 Pack URI，TemplateBinding 不做类型转换会导致 Image.Source 为 null；改用普通 Binding 触发 ImageSourceConverter -->
         <Style x:Key="IconKey" TargetType="Button">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
