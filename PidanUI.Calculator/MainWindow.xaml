@@ -48,7 +48,7 @@
             <!-- 内屏底色由 DisplayFrameBrush 的内层几何绘制，此处不再重复设置 Background -->
             <TextBlock x:Name="DisplayText" Canvas.Left="36" Canvas.Top="24" Width="343" Height="37"
                        Foreground="White"
-                       FontFamily="Impact" FontSize="24" TextAlignment="Right" VerticalAlignment="Center"
+                       FontFamily="Segoe UI, Times New Roman" FontSize="24" TextAlignment="Right" VerticalAlignment="Center"
                        Padding="0,0,8,0" Text="{Binding Display}" />
 
             <!-- ==== 侧栏 Panel2 (420,0) 64x370 -->
@@ -121,9 +121,8 @@
                 <Button x:Name="btnAngleMode" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="{Binding AngleLabel}" Command="{Binding ToggleAngleCommand}" />
                 <!-- 绝对值 |x| -->
                 <Button Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Command="{Binding ScientificCommand}" CommandParameter="|x|" />
-                <!-- 圆周率常量：插入 π 作为当前操作数（参与运算的是完整双精度值，显示按位数格式化）。
-                     Impact 没有希腊字母，交给系统回退会渲染成直腿的「п」，这里显式指定带 π 的粗体字族 -->
-                <Button Canvas.Left="216" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" FontFamily="Segoe UI, Microsoft YaHei" FontWeight="Bold" Content="π" Command="{Binding ScientificCommand}" CommandParameter="π" />
+                <!-- 圆周率常量：插入 π 作为当前操作数（参与运算的是完整双精度值，显示按位数格式化）。 -->
+                <Button Canvas.Left="216" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="π" Command="{Binding ScientificCommand}" CommandParameter="π" />
                 <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
                 <Button Canvas.Left="312" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Command="{Binding ScientificCommand}" CommandParameter="n!" />
             </Canvas>
