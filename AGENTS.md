@@ -9,6 +9,34 @@
 - 计算引擎 `PidanUI.Calculator.Engine` 位于 `Engine/`，界面层 MVVM、无计算逻辑。
 - 许可 AGPL v3；仓库 `PidanUI-Team/PidanUI-Calculator`；发布版本写在 `AppConstants.ReleaseVersion`（当前 1.0-rc1，程序集 1.0.0.2）。
 
+## 项目结构
+
+```
+PidanUI-Calc/
+├── LICENSE                        # AGPL v3 许可证
+├── README.md
+├── .editorconfig                  # 代码风格与分析器配置
+├── .gitignore
+├── PidanUI-Calculator.slnx        # 解决方案（.slnx，单项目）
+└── PidanUI.Calculator/            # C# / WPF 主程序（net10.0-windows）
+    ├── PidanUI.Calculator.csproj  # AssemblyName=PidanUI_Calculator
+    ├── App.xaml / App.xaml.cs     # 全局画刷与按钮样式 / 启动清理、退出收尾、全局异常钩子
+    ├── AppConstants.cs            # 应用名、窗口标题、发布版本号、仓库地址、文件名、目录名、保留天数
+    ├── MainWindow.xaml / .cs      # 主界面、菜单、模式切换、键盘与窗口行为
+    ├── SettingsWindow.xaml / .cs  # 六页设置界面与历史分组展示
+    ├── ErrorReportWindow.xaml / .cs # 错误报告窗口
+    ├── StylusInput.cs             # 触摸 / 笔输入与多指按下态管理
+    ├── InputModality.cs           # 最后一次输入来自键盘还是指针（焦点环据此显隐）
+    ├── NativeMethods.cs           # Win32 P/Invoke 封装
+    ├── AssemblyInfo.cs
+    ├── Engine/                    # 计算引擎：CalculatorEngine、CalculationException、CalculatorTypes
+    ├── Mvvm/                      # ObservableObject、RelayCommand、AsyncRelayCommand
+    ├── ViewModels/                # MainViewModel、SettingsViewModel、HistoryGroupViewModel
+    ├── Settings/                  # AppSettings、SettingsService（config.json 持久化）
+    ├── Services/                  # 日志、历史存档、后台写盘队列、保留期清理、错误报告、对话框服务
+    └── Assets/                    # 侧栏模式图标
+```
+
 ## ==== 历史事实校准（反 AI 幻觉，写文案 / 注释 / 关于页时勿错）
 
 - 本项目是 BSOD-MEMZ 的 EggyUI 计算器（易语言版）的独立重写：保留视觉设计，代码独立实现，不是逐行翻译。
