@@ -85,28 +85,35 @@
         <SolidColorBrush x:Key="ShellBrush" Color="#FF38384A" />
         <SolidColorBrush x:Key="SidebarBrush" Color="#FF36363E" />
 
-        <!-- ==== 数字键：纯色底 + 模板圆角 8，按下时切换为按下态画刷 ==== -->
+        <!-- ==== 数字键：纯色底 + 模板圆角 8，按下时切换为按下态画刷；按键可用 Tab 聚焦，聚焦时显示金色焦点环 ==== -->
         <Style x:Key="CalcKey" TargetType="Button">
             <Setter Property="FontFamily" Value="Impact" />
             <Setter Property="FontSize" Value="18" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="BorderThickness" Value="0" />
             <!--
-                键盘输入统一由窗口转给视图模型，按键本身不参与焦点：
-                否则点过某个键之后，回车/空格会再次触发那个键（点过 C 再按回车又清一次）。
+                按键可聚焦，Tab / Shift+Tab 能在键盘区之间移动，空格激活当前键。
+                焦点指示改用模板里的金色焦点环，默认的点线框（FocusVisualStyle）关掉，避免两个框叠在一起。
+                数字、运算符等按键仍由窗口的键盘转发处理：Button 只消费空格，字母与数字会冒泡到窗口。
             -->
-            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Background" Value="{StaticResource KeyBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
                             <Border x:Name="Part_Background" Background="{TemplateBinding Background}" CornerRadius="8" />
+                            <!-- 键盘焦点环：只在 Tab / 键盘聚焦时出现，鼠标点击不额外提示 -->
+                            <Border x:Name="Part_FocusRing" CornerRadius="6" BorderThickness="2" Margin="3"
+                                    BorderBrush="#FFFFD066" Visibility="Collapsed" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Background" Property="Background" Value="{StaticResource KeyPressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -135,11 +142,17 @@
                             -->
                             <Border x:Name="Part_PressedOverlay" Background="{StaticResource EqualsPressedOverlayBrush}"
                                     CornerRadius="8" Visibility="Collapsed" />
+                            <!-- 与数字键同一个焦点环，但等号键底色是亮黄，改用深色才看得清 -->
+                            <Border x:Name="Part_FocusRing" CornerRadius="6" BorderThickness="2" Margin="3"
+                                    BorderBrush="#FF38384A" Visibility="Collapsed" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_PressedOverlay" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

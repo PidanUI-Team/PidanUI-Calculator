@@ -59,9 +59,7 @@
                                               VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Part_Bg" Property="Background" Value="#FF5A5A74" />
-                            </Trigger>
+                            <!-- 只保留按下态：悬停不再变色，避免鼠标经过时与“当前页”混淆 -->
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Bg" Property="Background" Value="{StaticResource KeyPressedBrush}" />
                             </Trigger>
