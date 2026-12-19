@@ -68,7 +68,7 @@ dotnet run --project PidanUI.Calculator/PidanUI.Calculator.csproj
 
 ## 许可
 
-本项目以 **GNU Affero General Public License v3.0** 发布，详见 `LICENSE`，禁止商业用途。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。
+本项目以 **GNU General Public License v3.0** 发布，详见 `LICENSE`，禁止商业用途。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。
 
 ## 版权声明
 
