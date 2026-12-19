@@ -120,7 +120,8 @@
 - 侧栏模式图标作为嵌入资源经 Pack URI 引用，修复了图标不显示的问题；输入值 / 科学计算两种模式切换时同步调整画布高度与图标选中态。
 - 完整键盘支持：数字键与小键盘、`+ - * /`、`.`、`Enter`（等于）、`Backspace`（退格）、`Esc / Delete`（清除）；快捷键页内置说明，科学函数键保持点击操作。
 - 触摸与笔输入：在 Stylus 预览阶段接管按键，按触点 `Id` 独立记录，**多指可同时按住多个按钮**且各自显示按下态；抬起时触点仍在键上才触发 Click，滑出视为取消；同一按键被第二根手指按下会忽略。触摸不再产生提升出的幽灵鼠标与长按右键菜单，长按菜单 / 轻扫导航均已关闭；菜单与空白区域不拦截，系统控件行为不变。窗口失焦或触点被抢走时统一复位按下态。设置页滚动区域开启 `PanningMode=VerticalOnly`，可用手指拖动。
-- 键盘焦点与 Tab 导航：按键可聚焦，`Tab` / `Shift+Tab` 按屏幕顺序遍历键位（隐藏面板里的键自动跳过），聚焦时显示内缩一格的焦点环（数字键金色、等号键深色），空格激活当前焦点键。窗口级键盘转发不受影响：`Button` 只消费空格，数字、运算符、`Enter`、`Backspace`、`Esc` 仍冒泡到窗口交给视图模型，所以鼠标点过某个键后继续敲键盘照常输入。
+- 触点抬起时按 `ButtonBase.OnClick` 的两步走：先广播 `Click` 路由事件，再执行 `Command`。只 raise 事件不会触发命令绑定，而界面上的按键全部由命令驱动，漏掉第二步就会出现"笔点得下去、算盘不动"。
+- 键盘焦点与 Tab 导航：按键可聚焦，`Tab` / `Shift+Tab` 按屏幕顺序遍历键位（隐藏面板里的键自动跳过），聚焦时显示内缩一格的焦点环（数字键金色、等号键深色），空格激活当前焦点键。焦点环**只在键盘导航时出现**：`App` 在输入管线里记录最后一次输入的模态（键盘 / 指针），鼠标或触笔点出来的焦点不画环，避免点一下按键看起来像"选中"了它。窗口级键盘转发不受影响：`Button` 只消费空格，数字、运算符、`Enter`、`Backspace`、`Esc` 仍冒泡到窗口交给视图模型，所以鼠标点过某个键后继续敲键盘照常输入。
 
 ### 异常兜底与错误报告
 - 全局兜底：`App` 注册 `DispatcherUnhandledException`、`AppDomain.UnhandledException`、`TaskScheduler.UnobservedTaskException` 三个钩子，任一未处理异常都会写入 `ErrorReportService` 并弹出错误报告窗口，然后按场景决定继续运行还是退出，不会出现"界面无响应、用户不知道发生了什么"的情况。
@@ -154,6 +155,7 @@ PidanUI-Calc/
     ├── SettingsWindow.xaml / .cs  # 六页设置界面与历史分组展示
     ├── ErrorReportWindow.xaml / .cs # 错误报告窗口
     ├── StylusInput.cs             # 触摸 / 笔输入与多指按下态管理
+    ├── InputModality.cs           # 最后一次输入来自键盘还是指针（焦点环据此显隐）
     ├── NativeMethods.cs           # Win32 P/Invoke 封装
     ├── AssemblyInfo.cs
     ├── Engine/                    # 计算引擎：CalculatorEngine、CalculationException、CalculatorTypes

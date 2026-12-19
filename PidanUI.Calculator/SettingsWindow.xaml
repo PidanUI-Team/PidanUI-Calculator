@@ -69,9 +69,14 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Bg" Property="Background" Value="{StaticResource KeyPressedBrush}" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <!-- 焦点环只在键盘导航时出现，鼠标点进来的焦点不画环 -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition Property="local:InputModality.KeyboardMode" Value="True" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
-                            </Trigger>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -100,9 +105,13 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Bg" Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition Property="local:InputModality.KeyboardMode" Value="True" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
-                            </Trigger>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

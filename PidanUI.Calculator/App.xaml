@@ -1,6 +1,7 @@
 <Application x:Class="PidanUI.Calculator.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:PidanUI.Calculator"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
         <!-- ==== 按钮画刷：纯色矢量，圆角统一由按钮模板的 Border.CornerRadius=8 控制，不再用 DrawingBrush 几何绘制 ==== -->
@@ -112,9 +113,15 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Background" Property="Background" Value="{StaticResource KeyPressedBrush}" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <!-- 焦点环只在键盘导航（Tab）时出现：鼠标 / 触笔点出来的焦点不画环，
+                                 否则点一下按键看起来像"选中"了它 -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition Property="local:InputModality.KeyboardMode" Value="True" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
-                            </Trigger>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -151,9 +158,14 @@
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_PressedOverlay" Property="Visibility" Value="Visible" />
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
+                            <!-- 同样只在键盘导航时显示焦点环 -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsKeyboardFocused" Value="True" />
+                                    <Condition Property="local:InputModality.KeyboardMode" Value="True" />
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
-                            </Trigger>
+                            </MultiTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

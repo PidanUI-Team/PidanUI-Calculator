@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -103,8 +104,25 @@ internal static class StylusInput
 
         if (inside)
         {
-            // 触发按钮自己的 Click，与鼠标点击、键盘输入共用同一批处理器
-            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+            // 触发按钮的点击，与鼠标点击、键盘输入共用同一批处理器
+            Click(button);
+        }
+    }
+
+    /// <summary>
+    /// 等价于 ButtonBase.OnClick 的公开做法：先广播 Click 路由事件，再执行 Command。
+    /// 只 RaiseEvent(ClickEvent) 是不够的——命令是在 OnClick 里单独发起的，
+    /// 界面上的按键全部靠 Command 绑定干活，漏掉这一步就会"点了没反应"。
+    /// </summary>
+    private static void Click(Button button)
+    {
+        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
+
+        ICommand? command = button.Command;
+        object? parameter = button.CommandParameter;
+        if (command is not null && command.CanExecute(parameter))
+        {
+            command.Execute(parameter);
         }
     }
 
@@ -158,9 +176,23 @@ internal static class StylusInput
             && position.X <= button.ActualWidth && position.Y <= button.ActualHeight;
     }
 
-    /// <summary>切换按下态：设置/清除 Background 本地值，清除后回到样式里的常态底色。</summary>
+    /// <summary>
+    /// 切换按下态。等号键的按下态是模板里的一层压暗遮罩（换底色会把斜纹盖住），
+    /// 有遮罩就按遮罩走，其余按键换 Background 本地值，清除后回到样式里的常态底色。
+    /// </summary>
     private static void SetPressed(Button button, bool pressed)
     {
+        if (button.Template?.FindName("Part_PressedOverlay", button) is Border overlay)
+        {
+            Visibility target = pressed ? Visibility.Visible : Visibility.Collapsed;
+            if (overlay.Visibility != target)
+            {
+                overlay.Visibility = target;
+            }
+
+            return;
+        }
+
         // 手指移动会连续触发 Move，状态没变就不重复写属性，避免无谓的重绘
         bool highlighted = button.ReadLocalValue(Control.BackgroundProperty) != DependencyProperty.UnsetValue;
         if (pressed == highlighted)

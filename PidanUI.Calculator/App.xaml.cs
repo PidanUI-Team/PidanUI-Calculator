@@ -33,6 +33,9 @@ public partial class App : Application
         // 钩子必须在建窗之前挂上，否则启动期间的异常会直接干掉进程、什么都不留
         RegisterExceptionHooks();
 
+        // 焦点环只在键盘导航时出现：先把输入模态的记录挂到全局输入管线
+        InputModality.Attach();
+
         // 启动时淘汰超过保留期的日志与历史存档文件。要遍历两个目录、逐个取时间戳，
         // 放在启动路径上会拖慢第一帧，交给线程池后台跑完写日志即可。
         _ = Task.Run(() =>
