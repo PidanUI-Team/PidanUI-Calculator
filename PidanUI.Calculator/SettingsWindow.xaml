@@ -362,13 +362,13 @@
 
                     <TextBlock Text="重构覆盖" Style="{StaticResource SettingsLabel}" FontSize="13" Margin="0,0,0,6" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
-                               Text="· 计算状态机：六个全局变量收敛成引擎实例，错误态只有一处定义，出错后按键行为统一" />
+                               Text="· 计算状态机：六个全局变量收敛成引擎实例，不再有一个 temp 兼职累加器、暂存与阶乘循环；错误态只有一处定义" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
                                Text="· 计算正确性：连续运算与混合运算按左结合结算，历史里的表达式与结果自洽" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,6"
                                Text="· 精度：四舍五入与完整精度两种策略，显示值与参与运算的真实值分离" />
                     <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,16"
-                               Text="· 交互与存档：按键纯矢量绘制、支持多指触摸，历史按天存档并可在设置里回看" />
+                               Text="· 交互与存档：按键命中区覆盖整个键面（原版图片框 + 透明标签两层留下边缘盲区），按下态跟随真实按住过程，支持多指触摸；历史按天存档并可回看" />
 
                     <TextBlock Text="工程信息" Style="{StaticResource SettingsLabel}" FontSize="13" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding AboutFacts}" Margin="0,0,0,10">
