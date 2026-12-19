@@ -20,11 +20,11 @@ internal sealed class MainViewModel : ObservableObject
     private const double InputActionRowTop = 310;
     private const double ScientificActionRowTop = 255;
 
-    // 侧栏图标：奇数=常态，偶数=选中态（与原资源 1/2、3/4 对应）
-    private const string InputIdleIcon = "pack://application:,,,/Assets/1.png";
-    private const string InputActiveIcon = "pack://application:,,,/Assets/2.png";
-    private const string ScientificIdleIcon = "pack://application:,,,/Assets/3.png";
-    private const string ScientificActiveIcon = "pack://application:,,,/Assets/4.png";
+    // 侧栏图标
+    private const string InputIdleIcon = "pack://application:,,,/Assets/inputvalue_inactive.png";
+    private const string InputActiveIcon = "pack://application:,,,/Assets/inputvalue_active.png";
+    private const string ScientificIdleIcon = "pack://application:,,,/Assets/scientificcomputing_inactive.png";
+    private const string ScientificActiveIcon = "pack://application:,,,/Assets/scientificcomputing_active.png";
 
     private readonly CalculatorEngine _engine = new();
     private readonly IAppDialogService _dialogs;
