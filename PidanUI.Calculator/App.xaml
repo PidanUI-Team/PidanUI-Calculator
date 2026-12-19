@@ -114,15 +114,16 @@
             </Setter>
         </Style>
 
-        <!-- ==== 中文标识键：优先使用原设计器字体，缺失时回退到微软雅黑 -->
+        <!-- ==== 中文标识键：统一用微软雅黑，不再依赖原设计器的方正兰亭圆 -->
         <Style x:Key="CalcKeyChinese" TargetType="Button" BasedOn="{StaticResource CalcKey}">
-            <Setter Property="FontFamily" Value="方正兰亭圆简体_粗, Microsoft YaHei" />
+            <Setter Property="FontFamily" Value="Microsoft YaHei" />
             <Setter Property="FontSize" Value="14" />
         </Style>
 
-        <!-- ==== 等号键：斜纹贴图作底，圆角仍是模板的 8，按下时叠一层暗色而不是换成纯色 -->
+        <!-- ==== 等号键：斜纹底，圆角仍是模板的 8，文字用黑色，按下时叠一层暗色而不是换成纯色 -->
         <Style x:Key="EqualsKey" TargetType="Button" BasedOn="{StaticResource CalcKey}">
             <Setter Property="Background" Value="{StaticResource EqualsStripeBrush}" />
+            <Setter Property="Foreground" Value="Black" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
