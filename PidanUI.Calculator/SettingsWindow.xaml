@@ -51,17 +51,26 @@
             <Setter Property="Padding" Value="14,0,0,0" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="{StaticResource NavButtonNormalBrush}" />
+            <!-- 焦点指示用模板里的金色圆角环，与主窗口按键一致，默认点线框关掉 -->
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Part_Bg" Background="{TemplateBinding Background}" CornerRadius="8">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Part_Bg" Background="{TemplateBinding Background}" CornerRadius="8">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
+                            </Border>
+                            <Border x:Name="Part_FocusRing" CornerRadius="6" BorderThickness="2" Margin="2"
+                                    BorderBrush="#FFFFD066" Visibility="Collapsed" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <!-- 只保留按下态：悬停不再变色，避免鼠标经过时与“当前页”混淆 -->
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Part_Bg" Property="Background" Value="{StaticResource KeyPressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -76,15 +85,23 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="{StaticResource NavButtonNormalBrush}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="8">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        <Grid>
+                            <Border x:Name="Part_Bg" Background="{TemplateBinding Background}" CornerRadius="8">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border x:Name="Part_FocusRing" CornerRadius="6" BorderThickness="2" Margin="2"
+                                    BorderBrush="#FFFFD066" Visibility="Collapsed" />
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
+                                <Setter TargetName="Part_Bg" Property="Background" Value="{StaticResource ActionButtonPressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Part_FocusRing" Property="Visibility" Value="Visible" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
