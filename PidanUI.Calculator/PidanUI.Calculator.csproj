@@ -14,9 +14,7 @@
     <!-- LibraryImport 源生成器需要不安全代码块 -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	<RootNamespace>PidanUI.Calculator</RootNamespace>
-	<!--
 	<ApplicationIcon>Assets/calcicon.ico</ApplicationIcon>
-	-->
 	<AssemblyName>PidanUI_Calculator</AssemblyName>
 	<AssemblyTitle>PidanUI 计算器</AssemblyTitle>
 	<AssemblyVersion>1.0.0.2</AssemblyVersion>
