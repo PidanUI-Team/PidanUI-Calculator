@@ -121,8 +121,11 @@
                 <Button x:Name="btnAngleMode" Canvas.Left="24" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="{Binding AngleLabel}" Command="{Binding ToggleAngleCommand}" />
                 <!-- 绝对值 |x| -->
                 <Button Canvas.Left="120" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="|x|" Command="{Binding ScientificCommand}" CommandParameter="|x|" />
-                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error；加宽以填满整行 -->
-                <Button Canvas.Left="216" Canvas.Top="200" Width="176" Height="40" Style="{StaticResource CalcKey}" Content="n!" Command="{Binding ScientificCommand}" CommandParameter="n!" />
+                <!-- 圆周率常量：插入 π 作为当前操作数（参与运算的是完整双精度值，显示按位数格式化）。
+                     Impact 没有希腊字母，交给系统回退会渲染成直腿的「п」，这里显式指定带 π 的粗体字族 -->
+                <Button Canvas.Left="216" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" FontFamily="Segoe UI, Microsoft YaHei" FontWeight="Bold" Content="π" Command="{Binding ScientificCommand}" CommandParameter="π" />
+                <!-- 阶乘：仅接受 0..170 的整数，否则返回 Error -->
+                <Button Canvas.Left="312" Canvas.Top="200" Width="80" Height="40" Style="{StaticResource CalcKey}" Content="n!" Command="{Binding ScientificCommand}" CommandParameter="n!" />
             </Canvas>
 
             <!--

@@ -70,6 +70,13 @@ internal sealed class MainViewModel : ObservableObject
         // ==== 按键命令 // 科学计算与角度
         ScientificCommand = new RelayCommand<string>(name =>
         {
+            // π 是常量而不是函数：直接作为当前操作数插入，链上已有运算符时接在右操作数位置
+            if (name == "π")
+            {
+                Run(_engine.InputPi);
+                return;
+            }
+
             ScientificFunction? fn = ToScientificFunction(name);
             if (fn.HasValue)
             {

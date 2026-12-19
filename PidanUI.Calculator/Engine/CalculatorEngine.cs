@@ -26,6 +26,9 @@ public sealed class CalculatorEngine
     /// <summary>|x| 达到该量级改用科学计数法。</summary>
     private const double ScientificThreshold = 1e6;
 
+    /// <summary>表达式与历史里的圆周率常量写法。</summary>
+    private const string PiToken = "π";
+
     // ==== 计算状态
     private string _display = "0";
     private double _accumulator;
@@ -63,6 +66,10 @@ public sealed class CalculatorEngine
     // 显示（数字 / 小数点 / 退格）时清掉，回到"以显示为准"的语义。
     private double _exactDisplay;
     private bool _hasExactDisplay;
+
+    /// <summary>当前显示是否为刚插入的 π 常量。历史与表达式里要写成 "π" 而不是 3.14159265358979，
+    /// 下一个数字 / 小数点 / 退格把它当普通操作数改写时清掉。</summary>
+    private bool _displayIsPi;
 
     /// <summary>每当一条历史被记录时触发（用于日志 / 存档持久化）。</summary>
     public event Action<HistoryEntry>? HistoryEntryAdded;
@@ -149,7 +156,8 @@ public sealed class CalculatorEngine
 
         ClearRepeat();
         string text = digit.ToString();
-        bool isReset = wasError || _awaitingOperand || _display == "0";
+        // π 常量与"刚结算完的结果"一样属于现成操作数：再敲数字就是从头输入新操作数
+        bool isReset = wasError || _awaitingOperand || _display == "0" || _displayIsPi;
 
         // 达到位数上限时忽略后续输入，避免超长串与 O(n²) 拼接开销。
         // 只数数字：显示里的负号 / 小数点 / 千位分隔符不占位数。
@@ -175,7 +183,7 @@ public sealed class CalculatorEngine
         }
 
         ClearRepeat();
-        bool startsNewOperand = wasError || _awaitingOperand;
+        bool startsNewOperand = wasError || _awaitingOperand || _displayIsPi;
 
         // 数字已经到上限时不再补小数点：那只会留下一个点不到任何数字的尾巴
         if (startsNewOperand || DigitCount(_display) < MaxInputLength)
@@ -192,6 +200,35 @@ public sealed class CalculatorEngine
 
             _awaitingOperand = false;
             ClearDisplayValue();
+        }
+    }
+
+    /// <summary>输入圆周率常量 π，作为当前操作数落地：显示按当前位数格式化，
+    /// 参与后续运算的仍是双精度完整值。错误态视为"尚未输入操作数"，链上正等右操作数时接在运算符之后，
+    /// 否则顶掉正在编辑的那个操作数（链结构不变）。</summary>
+    public void InputPi()
+    {
+        bool wasError = _hasError;
+        if (wasError)
+        {
+            LeaveErrorState();
+            _expressionTokens.Clear();
+        }
+
+        // 常量本身即一段完整操作数，"连按等号重复上次运算"到此为止
+        ClearRepeat();
+        ShowResult(Math.PI);
+        // 记录里写 "π" 而不是 3.14159265358979：这是用户按下的键，不是算出来的数
+        _displayIsPi = true;
+        _awaitingOperand = false;
+
+        if (_expressionTokens.Count == 0 || LastTokenIsOperator())
+        {
+            _expressionTokens.Add(PiToken);
+        }
+        else
+        {
+            _expressionTokens[^1] = PiToken;
         }
     }
 
@@ -431,8 +468,11 @@ public sealed class CalculatorEngine
         ClearRepeat();
         double value = CurrentValue();
         // 记录里要写的是参与运算的那个值：用户敲的文本原样保留（"5"、"2.5"），
-        // 引擎算出的值则写成精确文本，不能被显示位数抹掉（√2 的记录要能读回 2.00）。
-        string operandValueText = _hasExactDisplay ? ValueText(value) : _display;
+        // 引擎算出的值则写成精确文本，不能被显示位数抹掉（√2 的记录要能读回 2.00）；
+        // 常量 π 写成 "π"（sqr(π) 比 sqr(3.14159265358979) 更接近用户按下的东西）。
+        string operandValueText = _displayIsPi
+            ? PiToken
+            : _hasExactDisplay ? ValueText(value) : _display;
         double trigValue = _angleUnit == AngleUnit.Degree && IsTrigonometric(function)
             ? value * Math.PI / 180.0
             : value;
@@ -659,7 +699,12 @@ public sealed class CalculatorEngine
     }
 
     /// <summary>显示被用户改动过：此后以显示文本为准。</summary>
-    private void ClearDisplayValue() => _hasExactDisplay = false;
+    private void ClearDisplayValue()
+    {
+        _hasExactDisplay = false;
+        // 显示一旦被改写，"这是刚插入的 π" 就不再成立
+        _displayIsPi = false;
+    }
 
     /// <summary>当前操作数的真实数值：显示由引擎写入时取精确值，否则解析显示文本。</summary>
     private double CurrentValue() => _hasExactDisplay ? _exactDisplay : ParseDisplay();
@@ -734,6 +779,7 @@ public sealed class CalculatorEngine
 
         _display = FormatResult(value);
         SetDisplayValue(value);
+        _displayIsPi = false;
     }
 
     /// <summary>二元运算：除数为 0 时返回错误消息，而不是产生 Infinity。成功时返回 null。</summary>
