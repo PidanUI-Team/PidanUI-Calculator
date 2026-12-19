@@ -68,4 +68,10 @@ dotnet run --project PidanUI.Calculator/PidanUI.Calculator.csproj
 
 ## 许可
 
-本项目以 **GNU Affero General Public License v3.0** 发布，详见 `LICENSE`。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。
+本项目以 **GNU Affero General Public License v3.0** 发布，详见 `LICENSE`，禁止商业用途。原始 EggyUI 计算器由 BSOD-MEMZ 创作，本重构版保留其视觉设计思路，代码为独立重写。
+
+## 版权声明
+
+- 本项目为《蛋仔派对》粉丝二次创作，非官方出品，禁止用于商业用途。
+- 所有视觉素材均来自合规渠道或团队重绘，未使用游戏拆包/解包资源。
+- 《蛋仔派对》是网易游戏的注册商标，本项目与网易公司无任何隶属或赞助关系。
