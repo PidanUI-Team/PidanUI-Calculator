@@ -222,24 +222,37 @@ internal sealed class SettingsViewModel : ObservableObject
 
     public Visibility AboutPageVisibility => PageVisibility(5);
 
-    // ==== 关于页 // 只读信息，说明这个计算器从哪来
+    // ==== 关于页 // 只读信息，说明这个计算器从哪来；文案本身在 AboutSection
+
+    /// <summary>页面标题。</summary>
+    public string AboutHeading => AboutSection.Heading;
 
     /// <summary>应用名 + 对外发布版本（AppConstants.ReleaseVersion），显示在关于页顶部。</summary>
-    public string AboutTitle => $"{AppConstants.AppName} {AppConstants.ReleaseVersion}";
+    public string AboutTitle => AboutSection.Title;
 
     /// <summary>关于页第二行：程序集版本，和发布版本分开标，方便对着反馈定位构建。</summary>
-    public string AboutVersionDetail => $"程序集版本 {AppConstants.ProgramVersion}";
+    public string AboutVersionDetail => AboutSection.VersionDetail;
+
+    /// <summary>简介段：说明本项目由 EggyUI 计算器重构而来。</summary>
+    public string AboutIntro => AboutSection.Intro;
+
+    /// <summary>「重构覆盖」小节标题。</summary>
+    public string AboutCoverageHeading => AboutSection.CoverageHeading;
+
+    /// <summary>「重构覆盖」条目。</summary>
+    public IReadOnlyList<string> AboutCoverage => AboutSection.Coverage;
+
+    /// <summary>「工程信息」小节标题。</summary>
+    public string AboutFactsHeading => AboutSection.FactsHeading;
 
     /// <summary>关于页的技术与工程信息，一行一条。</summary>
-    public IReadOnlyList<string> AboutFacts { get; } =
-    [
-        "技术栈：.NET 10 + C# + WPF（x64，框架依赖发布，程序配置不写注册表）",
-        "计算引擎：PidanUI.Calculator.Engine，无界面依赖的状态机，界面只做按键映射",
-        "界面结构：MVVM，按键与菜单统一走命令绑定，代码后置只留键盘转发与窗口行为",
-        "数据落盘：config.json 保存设置，Logs 与 Histories 按天记录，均在 exe 同目录",
-        "许可：GNU Affero General Public License v3.0（见 LICENSE）",
-        "仓库：PidanUI-Team/PidanUI-Calculator",
-    ];
+    public IReadOnlyList<string> AboutFacts => AboutSection.Facts;
+
+    /// <summary>源码入口按钮文本。</summary>
+    public string AboutRepositoryButtonText => AboutSection.RepositoryButtonText;
+
+    /// <summary>页脚：原作者与分发许可。</summary>
+    public string AboutFooter => AboutSection.Footer;
 
     // ==== 命令
 

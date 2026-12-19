@@ -5,7 +5,7 @@
 - 计算引擎：`PidanUI.Calculator.Engine`（C#，无界面依赖的状态机）
 - 界面层：`PidanUI.Calculator`（C# / WPF，MVVM）
 - 输出：框架依赖发布，配置写在 exe 同目录，不写注册表
-- 许可：AGPL v3（见 `LICENSE`）
+- 许可：GPL v3（见 `LICENSE`，禁止商业用途）
 - 仓库：`PidanUI-Team/PidanUI-Calculator`
 
 ## 项目背景

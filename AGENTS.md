@@ -7,13 +7,13 @@
 
 - .NET 10 + C# + WPF 桌面计算器，单项目 `PidanUI.Calculator`（`.slnx` 管理），目标 `net10.0-windows`，仅支持 Windows。
 - 计算引擎 `PidanUI.Calculator.Engine` 位于 `Engine/`，界面层 MVVM、无计算逻辑。
-- 许可 AGPL v3；仓库 `PidanUI-Team/PidanUI-Calculator`；发布版本写在 `AppConstants.ReleaseVersion`（当前 1.0-rc1，程序集 1.0.0.2）。
+- 许可 GPL v3（禁止商业用途）；仓库 `PidanUI-Team/PidanUI-Calculator`；发布版本写在 `AppConstants.ReleaseVersion`（当前 1.0-rc1，程序集 1.0.0.2）。
 
 ## 项目结构
 
 ```
 PidanUI-Calc/
-├── LICENSE                        # AGPL v3 许可证
+├── LICENSE                        # GPL v3 许可证
 ├── README.md
 ├── .editorconfig                  # 代码风格与分析器配置
 ├── .gitignore
@@ -22,6 +22,7 @@ PidanUI-Calc/
     ├── PidanUI.Calculator.csproj  # AssemblyName=PidanUI_Calculator
     ├── App.xaml / App.xaml.cs     # 全局画刷与按钮样式 / 启动清理、退出收尾、全局异常钩子
     ├── AppConstants.cs            # 应用名、窗口标题、发布版本号、仓库地址、文件名、目录名、保留天数
+    ├── AboutSection.cs            # 「关于」页全部文案（标题、简介、重构覆盖、工程信息、页脚）
     ├── MainWindow.xaml / .cs      # 主界面、菜单、模式切换、键盘与窗口行为
     ├── SettingsWindow.xaml / .cs  # 六页设置界面与历史分组展示
     ├── ErrorReportWindow.xaml / .cs # 错误报告窗口
